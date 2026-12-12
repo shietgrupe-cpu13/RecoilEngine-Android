@@ -29,3 +29,5 @@ CI run `48994744558` failed after applying the patch because out-of-line definit
 The first revision of the corrected RmlUi patch (CI `48995716804`) had invalid placement because zero-context git hunks landed at EOF. Replace the patch-file mechanism with a SHA-guarded Python script using exact, unique text anchors. Script placement has been locally inspected against the pinned submodule; CI must verify application and compilation.
 
 CI run `48996687315` passed the guarded RmlUi patch and reached roughly 425/1315 compile actions, then failed because `smmalloc.h` uses `std::is_trivial` and `std::is_standard_layout` without `<type_traits>`. Savant confirmed the minimal include fix. It is now added; commit and dispatch one Actions run, then continue from its actual compile/link result.
+
+CI run `49000311482` validated the RmlUi fix, type-traits include, NDK setup, external Android dependencies, and CMake configure, then failed at `std::malloc`/`std::free` in `smmalloc_generic.cpp`. Savant reviewed the change from `<stdlib.h>` to `<cstdlib>` and confirmed it. Commit and push this fix, then follow its single Actions run through the actual compiler/link result.
