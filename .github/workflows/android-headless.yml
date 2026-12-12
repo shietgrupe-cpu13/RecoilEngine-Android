@@ -76,8 +76,11 @@ jobs:
           ilu_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libILU.a -print -quit)"
           sdl_header="$(find "$prefix/include" -type f -name SDL.h -print -quit)"
           sdl_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libSDL2.a -print -quit)"
+          ft_header="$(find "$prefix/include" -type f -name ft2build.h -print -quit)"
+          ft_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libfreetype.a -print -quit)"
           test -n "$il_header" && test -n "$il_lib" && test -n "$ilu_lib"
           test -n "$sdl_header" && test -n "$sdl_lib"
+          test -n "$ft_header" && test -n "$ft_lib"
           {
             echo "IL_INCLUDE_DIR=$(dirname "$il_header")"
             echo "IL_LIBRARIES=$il_lib"
@@ -85,6 +88,12 @@ jobs:
             echo "SDL2_INCLUDE_DIRS=$(dirname "$sdl_header")"
             echo "SDL2_LIBRARY=$sdl_lib"
             echo "SDL2_LIBRARIES=$sdl_lib"
+            echo "FREETYPE_INCLUDE_DIRS=$(dirname "$ft_header")"
+            echo "FREETYPE_INCLUDE_DIR_ft2build=$(dirname "$ft_header")"
+            echo "FREETYPE_INCLUDE_DIR_freetype2=$(dirname "$ft_header")"
+            echo "FREETYPE_LIBRARY=$ft_lib"
+            echo "FREETYPE_LIBRARY_RELEASE=$ft_lib"
+            echo "FREETYPE_LIBRARY_DEBUG=$ft_lib"
           } >> "$GITHUB_ENV"
       - name: Configure
         run: |
@@ -97,6 +106,9 @@ jobs:
             -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/vcpkg/installed/arm64-android" \
             -DIL_INCLUDE_DIR="$IL_INCLUDE_DIR" -DIL_LIBRARIES="$IL_LIBRARIES" -DILU_LIBRARIES="$ILU_LIBRARIES" \
             -DSDL2_INCLUDE_DIRS="$SDL2_INCLUDE_DIRS" -DSDL2_LIBRARY="$SDL2_LIBRARY" -DSDL2_LIBRARIES="$SDL2_LIBRARIES" \
+            -DFREETYPE_INCLUDE_DIRS="$FREETYPE_INCLUDE_DIRS" -DFREETYPE_INCLUDE_DIR_ft2build="$FREETYPE_INCLUDE_DIR_ft2build" \
+            -DFREETYPE_INCLUDE_DIR_freetype2="$FREETYPE_INCLUDE_DIR_freetype2" -DFREETYPE_LIBRARY="$FREETYPE_LIBRARY" \
+            -DFREETYPE_LIBRARY_RELEASE="$FREETYPE_LIBRARY_RELEASE" -DFREETYPE_LIBRARY_DEBUG="$FREETYPE_LIBRARY_DEBUG" \
             -DBUILD_TESTING=OFF -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache 2>&1 | tee configure.log
 

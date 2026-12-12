@@ -15,3 +15,5 @@ Next retry replaces `lukka/run-vcpkg` (it rejected date tag 2025.01.13 as not a 
 CI run `48986334215` failed while compiling vcpkg `freeglut:arm64-android`; the install plan traced this to DevIL's default `jasper[opengl]` feature. Corrected dependency request to explicit `devil[core,libjpeg,libpng,tiff]`, preserving core image codecs and excluding JasPer/OpenGL/GLUT. Dispatch one corrective CI run, then inspect only its failed logs if needed.
 
 CI run `48987585646` built dependencies but CMake configure failed because legacy SDL2/DevIL find modules did not resolve vcpkg Android package variables. Add Android-target-only file discovery under `vcpkg/installed/arm64-android`, pass explicit SDL2 and DevIL header/library cache values, then perform one corrective CI retry. Do not add host library paths.
+
+CI run `48988452617` got past SDL2/DevIL discovery and stopped at FreeType. Extend Android vcpkg prefix discovery to `ft2build.h`/`libfreetype.a`, pass FindFreetype cache variables, and run the next single CI iteration.
