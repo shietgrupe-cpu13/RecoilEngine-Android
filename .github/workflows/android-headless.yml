@@ -65,7 +65,7 @@ jobs:
 
       - name: Build Android external dependencies
         run: |
-          ANDROID_NDK_HOME="$ANDROID_NDK_HOME" ./vcpkg/vcpkg install devil zlib freetype sdl2 --triplet arm64-android
+          ANDROID_NDK_HOME="$ANDROID_NDK_HOME" ./vcpkg/vcpkg install "devil[core,libjpeg,libpng,tiff]" zlib freetype sdl2 --triplet arm64-android
 
       - name: Configure
         run: |

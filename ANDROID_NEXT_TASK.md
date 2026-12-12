@@ -11,3 +11,5 @@ Next patch adds Android EAS-compatible no-pinning topology, no-op affinity hooks
 Corrective retry: remove obsolete setup-android `tools` package request (failed run 48983835595; sdkmanager said package not found). Retry once through GitHub Actions and inspect dependency setup, configure, compile and artifact checks.
 
 Next retry replaces `lukka/run-vcpkg` (it rejected date tag 2025.01.13 as not a SHA1) with direct clone, exact resolved vcpkg commit `6f29f12e82a8293156836ad81cc9bf5af41fe836`, bootstrap, and binary cache. Then build dependency packages and engine.
+
+CI run `48986334215` failed while compiling vcpkg `freeglut:arm64-android`; the install plan traced this to DevIL's default `jasper[opengl]` feature. Corrected dependency request to explicit `devil[core,libjpeg,libpng,tiff]`, preserving core image codecs and excluding JasPer/OpenGL/GLUT. Dispatch one corrective CI run, then inspect only its failed logs if needed.
