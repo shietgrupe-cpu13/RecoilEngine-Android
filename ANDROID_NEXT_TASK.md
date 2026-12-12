@@ -13,3 +13,5 @@ Corrective retry: remove obsolete setup-android `tools` package request (failed 
 Next retry replaces `lukka/run-vcpkg` (it rejected date tag 2025.01.13 as not a SHA1) with direct clone, exact resolved vcpkg commit `6f29f12e82a8293156836ad81cc9bf5af41fe836`, bootstrap, and binary cache. Then build dependency packages and engine.
 
 CI run `48986334215` failed while compiling vcpkg `freeglut:arm64-android`; the install plan traced this to DevIL's default `jasper[opengl]` feature. Corrected dependency request to explicit `devil[core,libjpeg,libpng,tiff]`, preserving core image codecs and excluding JasPer/OpenGL/GLUT. Dispatch one corrective CI run, then inspect only its failed logs if needed.
+
+CI run `48987585646` built dependencies but CMake configure failed because legacy SDL2/DevIL find modules did not resolve vcpkg Android package variables. Add Android-target-only file discovery under `vcpkg/installed/arm64-android`, pass explicit SDL2 and DevIL header/library cache values, then perform one corrective CI retry. Do not add host library paths.

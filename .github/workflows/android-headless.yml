@@ -67,6 +67,25 @@ jobs:
         run: |
           ANDROID_NDK_HOME="$ANDROID_NDK_HOME" ./vcpkg/vcpkg install "devil[core,libjpeg,libpng,tiff]" zlib freetype sdl2 --triplet arm64-android
 
+      - name: Locate Android dependency headers and libraries
+        run: |
+          set -euo pipefail
+          prefix="$GITHUB_WORKSPACE/vcpkg/installed/arm64-android"
+          il_header="$(find "$prefix/include" -type f -name il.h -print -quit)"
+          il_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libIL.a -print -quit)"
+          ilu_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libILU.a -print -quit)"
+          sdl_header="$(find "$prefix/include" -type f -name SDL.h -print -quit)"
+          sdl_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libSDL2.a -print -quit)"
+          test -n "$il_header" && test -n "$il_lib" && test -n "$ilu_lib"
+          test -n "$sdl_header" && test -n "$sdl_lib"
+          {
+            echo "IL_INCLUDE_DIR=$(dirname "$il_header")"
+            echo "IL_LIBRARIES=$il_lib"
+            echo "ILU_LIBRARIES=$ilu_lib"
+            echo "SDL2_INCLUDE_DIRS=$(dirname "$sdl_header")"
+            echo "SDL2_LIBRARY=$sdl_lib"
+            echo "SDL2_LIBRARIES=$sdl_lib"
+          } >> "$GITHUB_ENV"
       - name: Configure
         run: |
           set -o pipefail
@@ -76,6 +95,8 @@ jobs:
             -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
             -DCMAKE_BUILD_TYPE=Release -DNO_SOUND=ON \
             -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/vcpkg/installed/arm64-android" \
+            -DIL_INCLUDE_DIR="$IL_INCLUDE_DIR" -DIL_LIBRARIES="$IL_LIBRARIES" -DILU_LIBRARIES="$ILU_LIBRARIES" \
+            -DSDL2_INCLUDE_DIRS="$SDL2_INCLUDE_DIRS" -DSDL2_LIBRARY="$SDL2_LIBRARY" -DSDL2_LIBRARIES="$SDL2_LIBRARIES" \
             -DBUILD_TESTING=OFF -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache 2>&1 | tee configure.log
 
