@@ -9,3 +9,5 @@
 Next patch adds Android EAS-compatible no-pinning topology, no-op affinity hooks, configure-log retention and stronger Android ELF checks. Savant source review found no synced-simulation effects. Current run 48982467604 remains queued with no runner; cancel only if replacing the stale queued revision with this reviewed update, then run exactly one current revision.
 
 Corrective retry: remove obsolete setup-android `tools` package request (failed run 48983835595; sdkmanager said package not found). Retry once through GitHub Actions and inspect dependency setup, configure, compile and artifact checks.
+
+Next retry replaces `lukka/run-vcpkg` (it rejected date tag 2025.01.13 as not a SHA1) with direct clone, exact resolved vcpkg commit `6f29f12e82a8293156836ad81cc9bf5af41fe836`, bootstrap, and binary cache. Then build dependency packages and engine.

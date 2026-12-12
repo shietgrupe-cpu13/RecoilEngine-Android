@@ -46,11 +46,22 @@ jobs:
           key: android-arm64-${{ runner.os }}
           variant: ccache
 
-      - uses: lukka/run-vcpkg@v11
+      - name: Bootstrap pinned vcpkg
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git vcpkg
+          git -C vcpkg checkout 6f29f12e82a8293156836ad81cc9bf5af41fe836
+          ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
+
+      - uses: actions/cache@v4
         with:
-          vcpkgDirectory: '${{ github.workspace }}/vcpkg'
-          vcpkgGitCommitId: '2025.01.13'
-          runVcpkgInstall: false
+          path: vcpkg-cache
+          key: vcpkg-android-arm64-ndk28-${{ hashFiles('.github/workflows/android-headless.yml') }}
+          restore-keys: vcpkg-android-arm64-ndk28-
+
+      - name: Set vcpkg binary cache
+        run: |
+          mkdir -p vcpkg-cache
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$GITHUB_WORKSPACE/vcpkg-cache" >> "$GITHUB_ENV"
 
       - name: Build Android external dependencies
         run: |
