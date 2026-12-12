@@ -1,109 +1,199 @@
 # Android Dependency Compatibility Matrix
 
 **Repository:** `shietgrupe-cpu13/RecoilEngine-Android`, branch `research/android-port-audit`
-**Baseline:** `a49a8ecc52`
-**Target:** Android 16, `arm64-v8a`, NDK Clang/libc++, Bionic
+**Development foundation (agreed):** upstream `beyond-all-reason/RecoilEngine` master `c0406e7479274274e93872d798e12c84a6dc339c`
+**Reference fork baseline:** `a49a8ecc52` (Apple Silicon `main`, preserved)
+**Target:** Android 16, `arm64-v8a`, NDK Clang/libc++ (Bionic)
 
-> **Version evidence note:** git submodules are *not* checked out in this
-> worktree (only gitlinks). Vendored-submodule versions below are the pinned
-> gitlink SHAs from `git submodule status`; external library versions are the
-> minimums enforced by the CMake find modules and the pins recorded in
-> `docs/VERSIONS.md`. Exact submodule tags must be read from each submodule's
-> own repository when it is initialized. Licenses are stated as declared by the
-> upstream project and must be confirmed from each submodule's `COPYING`/
-> `LICENSE` before distribution.
+> **Version evidence:** submodules are not checked out in this worktree (only
+> gitlinks), so vendored versions are pinned gitlink SHAs from
+> `git submodule status`. External versions are the minimums from the CMake find
+> modules and `docs/VERSIONS.md`. Licenses are as declared upstream; confirm
+> each submodule's `COPYING` before distribution.
 
 ---
 
-## 1. External libraries that must be cross-built for Android
+## 1. Dependency classes (important correction)
 
-These are resolved by CMake `find_package`/`find_library` today and **cannot** be
-taken from a desktop host. Each needs an NDK build (or a vetted Android port).
+A dependency can be needed at three different stages. For `engine-headless`
+with `NO_SOUND=ON` they differ substantially:
+
+- **Configure-time:** CMake `find_package` must succeed.
+- **Link-time:** a library is on the link line / needed by a target.
+- **Runtime:** a shared library or data file must exist on the device.
+
+**Verified correction:** `NO_SOUND=ON` removes OpenAL and Ogg/Vorbis entirely
+from the build. `rts/System/Sound/CMakeLists.txt:18-22` selects `no-sound` as
+`sound-impl`; lines 26-102 (the OpenAL/Vorbis/SDL-audio target) are inside
+`if (NOT NO_SOUND)`. The `no-sound` target links only `Tracy::TracyClient`
+(line 15).
+
+### 1.1 `engine-headless` + `NO_SOUND=ON` reality
+
+| Dependency | Configure | Link | Runtime | Notes |
+|---|---|---|---|---|
+| SDL2 | **Yes** | Headers only | No | `rts/builds/headless/CMakeLists.txt` → `headlessStubs` uses `$<COMPILE_ONLY:SDL2::SDL2>`; `sdlstub.c` supplies the symbols |
+| DevIL | **Yes** (`REQUIRED`) | Yes (`engineCommonLibraries`) | No (static) | Root `CMakeLists.txt:319`, `rts/CMakeLists.txt:91` |
+| Zlib | **Yes** | Yes | No | `rts/CMakeLists.txt:90-92` |
+| OpenGL | **Yes** (`find_package(OpenGL 3.0 REQUIRED)`) | No (headless uses stubs) | No | See §2 |
+| libunwind + lzma | **Yes** unless excluded | Yes unless excluded | No | `rts/CMakeLists.txt:113-119` — must be excluded for Android |
+| FreeType | **Yes** | Yes (RmlUi/lunasvg) | No | `rts/lib/CMakeLists.txt:211` |
+| OpenAL / Ogg / Vorbis | **No** with `NO_SOUND=ON` | No | No | Corrected finding |
+| Fontconfig | No (legacy only) | No | No | `rts/builds/legacy/CMakeLists.txt:70-73` |
+| EXPAT | No (legacy only) | No | No | legacy:75-78 |
+| X11 / Xcursor | No (legacy only) | No | No | legacy:85-89 |
+| pr-downloader | Yes | Yes | No | Submodule; needs curl/openssl/zlib |
+| RmlUi / lunasvg / assimp / simdjson / fastgltf / fmt / gflags / Lua / luasocket / streflop / sse2neon / nowide / smmalloc / 7zip | Yes | Yes | No | Vendored sources; compile for Android |
+
+**Conclusion:** `NO_SOUND=ON` saves the audio stack, but headless is still not
+"dependency-light": it needs Android builds of SDL2 (headers), DevIL, FreeType,
+Zlib, pr-downloader and the GL CMake package, and it must be freed from
+libunwind/lzma and (for GUI) X11/GLX.
+
+---
+
+## 2. OpenGL / GLX / libunwind CMake blockers (investigated)
+
+### 2.1 `find_package(OpenGL 3.0 REQUIRED)` on Android
+**[verified]** CMake 4.4's `FindOpenGL.cmake`:
+- On `CMAKE_ANDROID_NDK` it searches `${CMAKE_ANDROID_NDK}/sysroot/usr/include`
+  for `EGL/egl.h`, `GLES2/gl2.h`, `GLES3/gl3.h` and the matching NDK libraries
+  (lines 373-479).
+- The version argument is **not enforced**: `find_package_handle_standard_args`
+  is called without `VERSION_VAR` (line 702-703), so `3.0` is ignored.
+- Therefore the call should **configure successfully** on Android via
+  EGL/GLES, provided the NDK is found. It is not the configure blocker it was
+  first assumed to be.
+- What does break is code that links `OpenGL::GL`: on Android only
+  `OpenGL::EGL`/`GLES2`/`GLES3` exist (no desktop `libGL`). The **legacy/GUI**
+  target links `OpenGL::GL` (`rts/builds/legacy/CMakeLists.txt:34`) → link
+  failure. The **headless** target does not link `OpenGL::GL`
+  (`rts/builds/headless/CMakeLists.txt`), so it is not the blocker there.
+  **[needs verification in the actual Android configure log]**
+
+### 2.2 GLX
+**[verified]** `rts/lib/glad/CMakeLists.txt` builds `glad.c glad_glx.c` when
+`UNIX AND NOT MINGW AND NOT APPLE` → Android. `glad_glx.c` needs GLX.
+- The `glad` target is `add_library` without `EXCLUDE_FROM_ALL`, so a default
+  `ninja` builds it and **fails**.
+- A targeted `ninja engine-headless` may not build `glad` at all (headless uses
+  `gladstub.cpp`); this is why "it depends on the target" matters.
+- `rts/Rendering/GL/glxHandler.cpp` includes `<glad/glad_glx.h>` only when
+  `!HEADLESS && !_WIN32 && !__APPLE__`; headless is safe, GUI Android is not.
+- **Fix:** exclude Android from both the glad GLX source and the GLX handler.
+
+### 2.3 libunwind
+**[verified]** `rts/CMakeLists.txt:113-119`:
+```
+if(UNIX AND NOT APPLE AND NOT (CMAKE_SYSTEM_NAME MATCHES "OpenBSD"))
+  find_package_static(Libunwind 1.4.0 REQUIRED)
+  ...
+endif()
+```
+This **is** a hard configure blocker on Android (no `libunwind.pc`/`libunwind.a`
+for apps in the NDK). Must be excluded with an Android branch and the crash
+handler replaced.
+
+---
+
+## 3. External libraries that must be cross-built for Android
 
 | Dependency | Required version | Where required | Android ARM64 availability | NDK/Bionic | Link | Patches | Runtime | License | Disable/Replace |
 |---|---|---|---|---|---|---|---|---|---|
-| **SDL2** | unpinned (any modern 2.x) | root `CMakeLists.txt:317`; `rts/builds/legacy`:25 | Yes: SDL2 has an official Android port (SDLActivity + CMake) | Yes (official) | Shared (`libSDL2.so`) or static | None expected; use SDL 2.30+ for Android 14+ fixes | Java activity glue | zlib | Not safely disableable for GUI; headless uses `sdlstub.c` |
-| **DevIL (IL/ILU/ILUT)** | ≥ 1.8.0 | root `CMakeLists.txt:319`; `rts/CMakeLists.txt:91` | Unmaintained upstream; no official Android build. Must cross-compile from source (CMake) | Buildable with NDK if its deps are; may need patches | Static preferred | Likely endian/`libpng`/`jpeg` patches | Image loading | LGPL-2.1 | Could be replaced by a small image loader, but engine uses IL API widely |
-| **Fontconfig** | ≥ 2.11 | `rts/builds/legacy`:70-73 | Buildable; used by RmlUi/engine text | Requires EXPAT + FreeType | Static | Minimal | Font discovery | MIT-style (fontconfig) | Could disable with `USE_FONTCONFIG` off if a bundled font dir is used |
-| **FreeType** | ≥ 2.8.1 | legacy:81-83; `rts/lib/CMakeLists.txt:211` | Yes, builds cleanly with NDK | Yes | Static | None | Font rasterization | FTL or GPLv2 | Not disableable for text |
-| **EXPAT** | ≥ 2.2.5 | legacy:75-78 (non-Windows) | Yes, builds with NDK | Yes | Static | None | XML parsing | MIT | Required |
-| **OpenAL (Soft)** | ≥ 1.18.2 | `rts/System/Sound/CMakeLists.txt:87` | Yes: OpenAL Soft has Android/AAudio/OpenSL backends | Yes | Shared/static | None expected | Audio output | LGPL-2.0+ | `NO_SOUND` exists for headless |
-| **Ogg / Vorbis / Vorbisfile** | Ogg 1.3.4 | Sound CMake:89 | Yes, build with NDK | Yes | Static | None | Music decoding | BSD-3 | Not disableable if sound on |
-| **libunwind** | ≥ 1.4.0 | `rts/CMakeLists.txt:113-118` | **Not available as an app-linkable NDK library** | No | n/a | n/a | Crash unwinding | MIT | **Replace**: Android crash handler using `<unwind.h>` or log-only |
-| **lzma (liblzma)** | any | `rts/CMakeLists.txt:116` | Buildable from xz source; not in NDK | Yes if built | Static | None | Compression (7z archives) | Public domain / 0BSD-ish | Could be replaced by LZMA SDK already in 7zip sources |
-| **Zlib** | ≥ 1.2.7 | `rts/CMakeLists.txt:90` | Yes (NDK ships zlib, or build it) | Yes | Static/shared | None | Compression | zlib | Required |
-| **X11 / Xcursor** | n/a | legacy:85-89 | **Does not exist on Android** | No | n/a | n/a | Window/cursor | MIT | **Must be skipped** on Android |
-| **OpenGL** | ≥ 3.0 | legacy:34; headless CMake | Android has GLES/EGL, not desktop GL | n/a | n/a | n/a | Rendering | n/a | GUI uses bundled Mesa (Zink); headless must not require `libGL` |
-| **Mesa (Zink + Android WSI)** | separate Android build | macOS pin `8f272b1` in `docs/VERSIONS.md` does **not** apply | Must be built for Android (Meson/NDK); Zink + Android Vulkan WSI | Yes if Mesa supports the platform | Shared (`libEGL.so`, `libGLESv2.so`-named) | Android-specific, not the macOS KosmicKrisp patches | Rendering | MIT | Only alternative is GLES rewrite |
-| **Vulkan loader** | system | Android | Provided by Android (`libvulkan.so`) | Yes | System | None | Zink backend | Khronos | Not bundled |
+| **SDL2** | unpinned modern 2.x | root `CMakeLists.txt:317`; legacy:25; headless: `headlessStubs` | Yes: official Android port (SDLActivity + CMake) | Yes | Shared or static | None expected; prefer 2.30+ | Java activity glue | zlib | Not safely disableable for GUI; headless uses `sdlstub.c` |
+| **DevIL** | ≥ 1.8.0 | root:319; `rts/CMakeLists.txt:91` | Unmaintained; no official Android build; cross-compile from source | Buildable with NDK if deps are; may need patches | Static preferred | Likely endian/image-lib patches | Image loading | LGPL-2.1 | Could be replaced by a small loader, but IL API is used widely |
+| **Fontconfig** | ≥ 2.11 | legacy:70-73 | Buildable | Needs EXPAT + FreeType | Static | Minimal | Font discovery | MIT-style | Could disable `USE_FONTCONFIG` with a bundled font dir |
+| **FreeType** | ≥ 2.8.1 | legacy:81-83; `rts/lib/CMakeLists.txt:211` | Yes | Yes | Static | None | Text rendering | FTL or GPLv2 | Not disableable for text |
+| **EXPAT** | ≥ 2.2.5 | legacy:75-78 | Yes | Yes | Static | None | XML | MIT | Required (legacy) |
+| **OpenAL Soft** | ≥ 1.18.2 | `Sound/CMakeLists.txt:87` | Yes: AAudio/OpenSL ES backends | Yes | Shared/static | None expected | Audio | LGPL-2.0+ | `NO_SOUND=ON` removes it |
+| **Ogg / Vorbis / Vorbisfile** | Ogg 1.3.4 | Sound:89 | Yes | Yes | Static | None | Music decode | BSD-3 | Removed with `NO_SOUND` |
+| **libunwind** | ≥ 1.4.0 | `rts/CMakeLists.txt:113-118` | **Not app-linkable from NDK** | No | n/a | n/a | Crash unwinding | MIT | **Replace** with Android crash handler (`<unwind.h>` or log-only) |
+| **lzma** | any | `rts/CMakeLists.txt:116` | Buildable from xz; not in NDK | If built | Static | None | 7z compression | Public domain/0BSD-ish | Could use the 7zip SDK already vendored |
+| **Zlib** | ≥ 1.2.7 | `rts/CMakeLists.txt:90` | Yes (NDK ships zlib or build it) | Yes | Static/shared | None | Compression | zlib | Required |
+| **X11 / Xcursor** | n/a | legacy:85-89 | **Does not exist on Android** | No | n/a | n/a | Window/cursor | MIT | **Must be skipped** |
+| **OpenGL** | ≥ 3.0 | legacy:34; headless CMake | Android has EGL/GLES, no desktop GL | n/a | n/a | n/a | Rendering | n/a | GUI: bundled Mesa Zink; headless: stubs |
+| **Mesa (Zink + Android WSI)** | separate Android build | macOS pin `8f272b1` does not apply | Must build for Android (Meson/NDK) | If Mesa supports it | Shared (`libEGL.so`, GL-named libs) | Android-specific; not the macOS KosmicKrisp patches | Rendering | MIT | Only alternative is a GLES rewrite |
+| **Vulkan loader** | system | Android | `libvulkan.so` provided | Yes | System | None | Zink backend | Khronos | Not bundled |
 | **Mali Vulkan driver** | device | Poco X7 Pro | Vendor driver on device | n/a | System | None | Zink backend | Vendor | Cannot replace |
-| **pr-downloader deps (curl/openssl/zlib)** | submodule `e6510b3d` | `tools/pr-downloader` | Must cross-build curl/openssl for Android | Yes | Static | Probably | Content download | GPL-2.0 (pr-downloader) | Could disable download and side-load content |
+| **pr-downloader deps (curl/openssl/zlib)** | submodule `e6510b3d` | `tools/pr-downloader` | Cross-build curl/openssl | Yes | Static | Probably | Content download | GPL-2.0 (pr-downloader) | Could disable and side-load content |
 
 ---
 
-## 2. Vendored submodules (source in-tree)
+## 4. Vendored submodules (source in-tree)
 
-Pinned gitlinks from `git submodule status` at `a49a8ecc52`. All are C/C++
-libraries compiled by the engine's CMake; most are platform-neutral and only
-need NDK compilation.
+Pinned gitlinks at `a49a8ecc52`. Same pins for streflop and sse2neon as upstream
+master (`git ls-tree` comparison).
 
 | Submodule | Pin | Purpose | Android notes | License |
 |---|---|---|---|---|
-| `rts/lib/streflop` | `570f86fb` | Deterministic FP | **Same pin as upstream master.** NEON path already upstream (PRs #2819/#2886). Must keep `-ffp-contract=off`. | fdlibm-derived; check submodule COPYING |
-| `rts/lib/sse2neon` | `8721e979` | SSE→NEON | **Same pin as upstream.** Keep `SSE2NEON_PRECISE_*` off. | MIT |
-| `rts/lib/fmt` | `407c905e` | Formatting | Compiles with NDK | MIT |
-| `rts/lib/gflags` | `33bb3461` | Flags | Compiles with NDK | BSD-3 |
+| `rts/lib/streflop` | `570f86fb` | Deterministic FP | Same pin as upstream; NEON path upstream (#2819/#2886); keep `-ffp-contract=off` | fdlibm-derived; check COPYING |
+| `rts/lib/sse2neon` | `8721e979` | SSE→NEON | Same pin as upstream; keep `SSE2NEON_PRECISE_*` off | MIT |
+| `rts/lib/fmt` | `407c905e` | Formatting | NDK-fine | MIT |
+| `rts/lib/gflags` | `33bb3461` | Flags | NDK-fine | BSD-3 |
 | `rts/lib/entt` | `e4ccb878` | ECS header-only | Header-only | MIT |
 | `rts/lib/cereal` | `d1fcec80` | Serialization header-only | Header-only | BSD-3 |
-| `rts/lib/RmlUi` | `2230d1a6` | UI | Needs FreeType; builds with NDK | MIT |
-| `rts/lib/lunasvg` | `f8aabfb4` | SVG | Header/lib, NDK-fine | MIT |
+| `rts/lib/RmlUi` | `2230d1a6` | UI | Needs FreeType; NDK-buildable | MIT |
+| `rts/lib/lunasvg` | `f8aabfb4` | SVG | NDK-fine | MIT |
 | `rts/lib/fastgltf` | `eebda658` | glTF | C++20; NDK-fine | MIT |
-| `rts/lib/simdjson` | `0c0ce1bd` | JSON | ARM64 native implementation selected (`rts/lib/CMakeLists.txt:158-164`) | Apache-2.0 |
-| `rts/lib/nowide` | `de3bb558` | UTF-8 ⇄ wide | Windows-oriented; on Android mostly pass-through | BSL-1.0 |
-| `rts/lib/mimalloc` | `7b7fca4b` | Allocator (optional `USE_MIMALLOC`) | Supports Android; test on 16 KB pages | MIT |
-| `rts/lib/tracy` | `5d542dc0` | Profiler (optional) | Disable for first Android build | BSD-3 |
-| `tools/pr-downloader` | `e6510b3d` | Content download | Needs curl/openssl Android builds | GPL-2.0 |
+| `rts/lib/simdjson` | `0c0ce1bd` | JSON | ARM64 impl selected (`rts/lib/CMakeLists.txt:158-164`) | Apache-2.0 |
+| `rts/lib/nowide` | `de3bb558` | UTF-8 ⇄ wide | Mostly pass-through on Android | BSL-1.0 |
+| `rts/lib/mimalloc` | `7b7fca4b` | Allocator (optional) | Supports Android; test 16 KB pages | MIT |
+| `rts/lib/tracy` | `5d542dc0` | Profiler (optional) | Disable for the first Android build | BSD-3 |
+| `tools/pr-downloader` | `e6510b3d` | Content download | Needs Android curl/openssl | GPL-2.0 |
 | `tools/unitsync/python` | `8dfe0bcb` | Python binding | Not needed on Android | LGPL/GPL (unitsync) |
 | `AI/Skirmish/BARb` | `7b9339da` | AI | Branch `macos-arm64`; may not be Android-clean | GPL-2.0 (check) |
-| `AI/Skirmish/CircuitAI` | `edc74149` | AI | Cross-compile later; `AI_TYPES=NONE` first | GPL-2.0 (check) |
+| `AI/Skirmish/CircuitAI` | `edc74149` | AI | `AI_TYPES=NONE` first | GPL-2.0 (check) |
 
 ---
 
-## 3. Vendored, non-submodule libraries
+## 5. Vendored, non-submodule libraries
 
 | Library | Source | Android notes | License |
 |---|---|---|---|
-| **Lua 5.1.4** | `rts/lib/lua` (patch `patch-lua-5.1.4-2.diff`) | Pure C89; compiles with NDK. `LUA_USE_MKSTEMP` is set on non-Windows (`rts/lib/lua/CMakeLists.txt:54`). | MIT |
-| **luasocket** | `rts/lib/luasocket` | Pure C; networking works on Android | MIT |
+| **Lua 5.1.4** | `rts/lib/lua` (`patch-lua-5.1.4-2.diff`) | Pure C89; NDK-fine. `LUA_USE_MKSTEMP` on non-Windows (`rts/lib/lua/CMakeLists.txt:54`) | MIT |
+| **luasocket** | `rts/lib/luasocket` | Pure C; networking works | MIT |
 | **minizip** | `rts/lib/minizip` | Builds against Zlib | zlib |
-| **assimp** | `rts/lib/assimp` | C++17; NDK-buildable; Android JNI IOSystem support exists in assimp source | BSD-3 |
+| **assimp** | `rts/lib/assimp` | C++17; NDK-buildable; has Android JNI IOSystem code | BSD-3 |
 | **squish** | `rts/lib/squish` | Pure C++ | MIT |
 | **rg-etc1** | `rts/lib/rg-etc1` | Pure C++ | zlib (verify) |
 | **xxhash** | `rts/lib/xxhash` | Portable | BSD-2 |
 | **asio** | `rts/lib/asio` | Header-only; has `__ANDROID__` handling | BSL-1.0 |
 | **sol2** | `rts/lib/sol2` | Header-only | MIT |
 | **dr_mp3** | `rts/lib/dr_mp3` | Portable | Public domain/MIT-0 |
-| **7zip** | `rts/lib/...` (linked as `7zip` in `rts/CMakeLists.txt:92`) | Needs LZMA; Android-buildable | LGPL-ish (check) |
-| **glad** | `rts/lib/glad` | **Must not compile `glad_glx.c` on Android** (`rts/lib/glad/CMakeLists.txt`) | Generated loader; MIT + Khronos headers |
-| **headlessStubs** | `rts/lib/headlessStubs` | `gladstub.cpp` + `sdlstub.c`; still links SDL2 compile-only | GPL-2.0 (project) |
+| **7zip** | linked as `7zip` (`rts/CMakeLists.txt:92`) | Needs LZMA; Android-buildable | LGPL-ish (check) |
+| **glad** | `rts/lib/glad` | **Must not compile `glad_glx.c` on Android** | Generated loader; MIT + Khronos headers |
+| **headlessStubs** | `rts/lib/headlessStubs` | `gladstub.cpp` + `sdlstub.c`; SDL2 compile-only | GPL-2.0 (project) |
 
 ---
 
-## 4. Integration conclusions
+## 6. NDK r28+ and 16 KB pages
+
+- Android 15+ supports 16 KB page devices; Google Play requires 16 KB
+  compatibility for apps targeting Android 15+ from November 2025; Android 16
+  continues it. **[vendor/needs verification]**
+- NDK r27 added `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES`; NDK r28 is expected to
+  default arm64 shared libraries to 16 KB alignment. Confirm with the pinned
+  NDK release notes. **[device]**
+- All packaged `.so` files (engine, `libc++_shared.so` if dynamic, SDL, Mesa)
+  must be 16 KB-aligned; check `llvm-readelf -lW` `LOAD` alignment ≥ 0x4000.
+- Most engine page-size uses are `sysconf(_SC_PAGESIZE)`-based and portable;
+  allocator (smmalloc/mimalloc) and any `mmap` alignment assumptions need review.
+
+---
+
+## 7. Integration conclusions
 
 1. **Android is a full cross-build environment.** Every external library must
-   be built for `arm64-v8a` against the same NDK/STL. Mixing host libraries is
-   the most common failure mode and must be prevented in the CMake toolchain.
-2. **The headless target is not dependency-free.** It still requires
-   `find_package(OpenGL 3.0 REQUIRED)` (`rts/builds/headless/CMakeLists.txt`),
-   DevIL, SDL2 headers, pr-downloader, RmlUi, lunasvg, and Zlib. The first
-   Android milestone must either provide Android builds of these or add
-   Android-specific stubbing.
-3. **libunwind/lzma/X11 are hard removals** for Android.
-4. **Graphics dependency is the decisive one:** either bundle a Mesa Zink
-   Android build (see `ANDROID_GRAPHICS_BACKEND_EVALUATION.md`) or accept a GLES
-   rewrite.
-5. **Licensing:** the project is GPL-2.0-or-later. LGPL dependencies (DevIL,
-   OpenAL, libunwind if bundled) require dynamic linking or the other LGPL
-   obligations. BAR game content is proprietary/separately licensed and must
-   not be redistributed in the APK.
+   be built for `arm64-v8a` with the same NDK/STL. Mixing host libraries is the
+   most common failure and must be prevented by the toolchain.
+2. **`NO_SOUND=ON` removes the audio stack** (OpenAL, Ogg/Vorbis, SDL audio).
+3. **Headless is still dependency-bearing:** SDL2 headers, DevIL, FreeType,
+   Zlib, pr-downloader, RmlUi, lunasvg; configure needs the OpenGL package
+   (succeeds via Android EGL/GLES in CMake 4.4).
+4. **Hard removals for Android:** X11/Xcursor (GUI), GLX sources, libunwind +
+   lzma.
+5. **Graphics is decisive:** bundle Mesa Zink for Android (see
+   `ANDROID_GRAPHICS_BACKEND_EVALUATION.md`) or accept a GLES rewrite.
+6. **Licensing:** the project is GPL-2.0-or-later. LGPL dependencies (DevIL,
+   OpenAL, libunwind if bundled) require dynamic linking or other LGPL
+   compliance. BAR game content must not be redistributed in the APK.
