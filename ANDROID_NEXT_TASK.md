@@ -7,3 +7,5 @@
 5. Replace placeholder crash reporting and verify Android paths/loading/thread semantics before proceeding to SDL/EGL graphics work.
 
 Next patch adds Android EAS-compatible no-pinning topology, no-op affinity hooks, configure-log retention and stronger Android ELF checks. Savant source review found no synced-simulation effects. Current run 48982467604 remains queued with no runner; cancel only if replacing the stale queued revision with this reviewed update, then run exactly one current revision.
+
+Corrective retry: remove obsolete setup-android `tools` package request (failed run 48983835595; sdkmanager said package not found). Retry once through GitHub Actions and inspect dependency setup, configure, compile and artifact checks.

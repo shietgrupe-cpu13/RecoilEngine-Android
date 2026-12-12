@@ -14,3 +14,5 @@ External dependency facts: engine still requires DevIL and zlib; FreeType is fou
 Not yet proven: NDK compilation, Bionic compatibility, Android startup, shared-library runtime, graphics, APK, or multiplayer determinism. `CrashHandler` API behavior and Android's `ThreadControls` declarations require compile validation.
 
 Implementation update (2026-12-12): Savant reviewed Android no-pinning topology and Threading.cpp guards. The review found no simulation impact, with remaining need for compiler/runtime proof. Android CPU topology returns no synthetic system-wide mask; affinity reporting and setting are no-op to leave placement to Android EAS. Workflow checks the `/system/bin/linker64` ELF interpreter, rejects desktop GL/X11/GNU libstdc++/libunwind dependencies, and records configure diagnostics.
+
+CI finding: setup-android action defaults to the obsolete `tools` SDK package. GitHub run 48983835595 log shows sdkmanager failure at that step before NDK/CMake dependency installation. Workflow now requests `platform-tools` only, with NDK 28.2 and CMake explicitly installed afterward. No configure or compile was attempted in that run.
