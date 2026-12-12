@@ -21,3 +21,5 @@ CI run `48988452617` got past SDL2/DevIL discovery and stopped at FreeType. Exte
 CI run `48989161620` reached pr-downloader configuration and failed because Android curl was missing. Add `curl[core,ssl]`, target-only CURL and pkg-config discovery, and use dependency-spec-based vcpkg cache key. Continue through the next CI run; inspect static curl link closure in the resulting link step.
 
 The first configure with curl reached engine variants: CMake found libcurl 8.11.1-DEV and configured core targets, then failed because the default `legacy` target requires desktop OpenGL/GLX. Limit the Android headless CI configure to `BUILD_spring-headless=ON` with legacy and dedicated variants OFF, then run the next CI iteration.
+
+CI run `48992930086` reached compilation (196/1315 actions) and failed in pinned RmlUi with libc++ deleting `unique_ptr<DataExpression>` while the type is incomplete. Apply a minimal out-of-line default destructor patch in CI only, gated by the exact RmlUi submodule SHA, then retry once and continue from the next compile diagnostic.

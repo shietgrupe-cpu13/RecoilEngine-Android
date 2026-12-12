@@ -1,0 +1,13 @@
+diff --git a/Source/Core/DataViewDefault.cpp b/Source/Core/DataViewDefault.cpp
+index e54fb41..2020042 100644
+--- a/Source/Core/DataViewDefault.cpp
++++ b/Source/Core/DataViewDefault.cpp
+@@ -12,6 +12,8 @@
+ 
+ namespace Rml {
+ 
++DataViewCommon::~DataViewCommon() = default;
++
+ // Some data views need to offset the update order for proper behavior.
+ //  'data-value' may need other attributes applied first, e.g. min/max attributes.
+ static constexpr int SortOffset_DataValue = 100;
