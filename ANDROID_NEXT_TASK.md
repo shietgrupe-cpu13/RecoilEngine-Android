@@ -23,3 +23,5 @@ CI run `48989161620` reached pr-downloader configuration and failed because Andr
 The first configure with curl reached engine variants: CMake found libcurl 8.11.1-DEV and configured core targets, then failed because the default `legacy` target requires desktop OpenGL/GLX. Limit the Android headless CI configure to `BUILD_spring-headless=ON` with legacy and dedicated variants OFF, then run the next CI iteration.
 
 CI run `48992930086` reached compilation (196/1315 actions) and failed in pinned RmlUi with libc++ deleting `unique_ptr<DataExpression>` while the type is incomplete. Apply a minimal out-of-line default destructor patch in CI only, gated by the exact RmlUi submodule SHA, then retry once and continue from the next compile diagnostic.
+
+CI run `48994744558` failed after applying the patch because out-of-line definitions were added without class declarations. Update the compatibility patch to declare destructors for both RmlUi owners of incomplete `DataExpressionPtr` (`DataViewCommon` and `DataViewText`) and define them out of line; verify patch application against the pinned submodule, then dispatch one corrective CI run.
