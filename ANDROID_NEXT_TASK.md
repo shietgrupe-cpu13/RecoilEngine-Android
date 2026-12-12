@@ -17,3 +17,5 @@ CI run `48986334215` failed while compiling vcpkg `freeglut:arm64-android`; the 
 CI run `48987585646` built dependencies but CMake configure failed because legacy SDL2/DevIL find modules did not resolve vcpkg Android package variables. Add Android-target-only file discovery under `vcpkg/installed/arm64-android`, pass explicit SDL2 and DevIL header/library cache values, then perform one corrective CI retry. Do not add host library paths.
 
 CI run `48988452617` got past SDL2/DevIL discovery and stopped at FreeType. Extend Android vcpkg prefix discovery to `ft2build.h`/`libfreetype.a`, pass FindFreetype cache variables, and run the next single CI iteration.
+
+CI run `48989161620` reached pr-downloader configuration and failed because Android curl was missing. Add `curl[core,ssl]`, target-only CURL and pkg-config discovery, and use dependency-spec-based vcpkg cache key. Continue through the next CI run; inspect static curl link closure in the resulting link step.
