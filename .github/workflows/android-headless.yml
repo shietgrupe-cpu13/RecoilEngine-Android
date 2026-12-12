@@ -31,11 +31,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Apply pinned RmlUi libc++ fix
-        run: |
-          expected=2230d1a6e8e0848ed87a5761e2a5160b2a175ba4
-          actual="$(git -C rts/lib/RmlUi rev-parse HEAD)"
-          test "$actual" = "$expected"
-          git -C rts/lib/RmlUi apply "$GITHUB_WORKSPACE/.github/patches/rmlui-android-libcpp.patch"
+        run: python3 .github/patches/apply_rmlui_android_libcpp.py
       - name: Install NDK r28 and build tools
         run: sdkmanager "ndk;28.2.13676358" "cmake;3.31.6"
 

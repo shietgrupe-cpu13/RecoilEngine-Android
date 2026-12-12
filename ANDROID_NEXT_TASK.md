@@ -25,3 +25,5 @@ The first configure with curl reached engine variants: CMake found libcurl 8.11.
 CI run `48992930086` reached compilation (196/1315 actions) and failed in pinned RmlUi with libc++ deleting `unique_ptr<DataExpression>` while the type is incomplete. Apply a minimal out-of-line default destructor patch in CI only, gated by the exact RmlUi submodule SHA, then retry once and continue from the next compile diagnostic.
 
 CI run `48994744558` failed after applying the patch because out-of-line definitions were added without class declarations. Update the compatibility patch to declare destructors for both RmlUi owners of incomplete `DataExpressionPtr` (`DataViewCommon` and `DataViewText`) and define them out of line; verify patch application against the pinned submodule, then dispatch one corrective CI run.
+
+The first revision of the corrected RmlUi patch (CI `48995716804`) had invalid placement because zero-context git hunks landed at EOF. Replace the patch-file mechanism with a SHA-guarded Python script using exact, unique text anchors. Script placement has been locally inspected against the pinned submodule; CI must verify application and compilation.

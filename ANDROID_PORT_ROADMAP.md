@@ -24,3 +24,5 @@ Added an Android topology implementation with `THREAD_PIN_POLICY_NONE` and neutr
 The headless CI now explicitly enables only the headless engine variant, avoiding configuration of the default desktop legacy target and its GLX dependency. vcpkg dependency and CMake discovery have reached that point; the next gate is actual headless target compilation.
 
 The headless-only CI now reaches compilation. Its first compiler blocker is a libc++ incomplete-type destructor error in the pinned RmlUi submodule. A CI-only patch mirrors the upstream out-of-line destructor fix after checking the exact RmlUi revision; the submodule itself is not advanced. The next gate is verifying patch application and continuing the engine compile.
+
+The initial RmlUi patch application used zero-context git hunks and CI showed they landed at EOF. This was replaced by a SHA-guarded exact-anchor Python patch script. Local source inspection verified intended insertion points; CI compile remains the validation gate.
