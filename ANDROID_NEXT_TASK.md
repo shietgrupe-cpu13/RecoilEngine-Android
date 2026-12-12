@@ -19,3 +19,5 @@ CI run `48987585646` built dependencies but CMake configure failed because legac
 CI run `48988452617` got past SDL2/DevIL discovery and stopped at FreeType. Extend Android vcpkg prefix discovery to `ft2build.h`/`libfreetype.a`, pass FindFreetype cache variables, and run the next single CI iteration.
 
 CI run `48989161620` reached pr-downloader configuration and failed because Android curl was missing. Add `curl[core,ssl]`, target-only CURL and pkg-config discovery, and use dependency-spec-based vcpkg cache key. Continue through the next CI run; inspect static curl link closure in the resulting link step.
+
+The first configure with curl reached engine variants: CMake found libcurl 8.11.1-DEV and configured core targets, then failed because the default `legacy` target requires desktop OpenGL/GLX. Limit the Android headless CI configure to `BUILD_spring-headless=ON` with legacy and dedicated variants OFF, then run the next CI iteration.

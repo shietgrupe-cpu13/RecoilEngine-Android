@@ -20,3 +20,5 @@ Never change deterministic simulation behavior for performance. Existing upstrea
 ## Update — Android scheduler policy
 
 Added an Android topology implementation with `THREAD_PIN_POLICY_NONE` and neutral masks; Android affinity calls in `Threading.cpp` are no-ops so Android EAS chooses cores. Savant reviewed these source changes and found no determinism/simulation impact. This remains uncompiled pending GitHub Actions.
+
+The headless CI now explicitly enables only the headless engine variant, avoiding configuration of the default desktop legacy target and its GLX dependency. vcpkg dependency and CMake discovery have reached that point; the next gate is actual headless target compilation.
