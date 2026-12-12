@@ -1,0 +1,14 @@
+﻿# Android Platform Audit (implementation update)
+
+Baseline is official upstream `c0406e7479274274e93872d798e12c84a6dc339c`. Independent Savant audit commit `3dbd3ba0ab69a98c2a9aaf0085c88c931acf8c32` confirmed upstream already includes ARM64/SSE2NEON and deterministic FP foundations. Apple Silicon work remains isolated in `E:\BAR` `main` (`a49a8ecc52`); no transplantation was performed.
+
+Implemented source-level adaptations in this branch:
+- `rts/System/CMakeLists.txt`: explicit `ANDROID` branch; reuse Linux CPU topology, futex, threading, and dlopen loader sources; exclude desktop Linux signal crash handler, message box, and X11 window manager helpers.
+- `rts/System/Platform/Android/CrashHandler.cpp`: temporary Android definitions avoid Linux `execinfo`/libunwind implementation. Stacktraces are explicitly reported unsupported; this is a placeholder and must be replaced or provide useful NDK diagnostics.
+- `rts/CMakeLists.txt`: omit generic UNIX libunwind/lzma linkage on Android.
+- `rts/lib/glad/CMakeLists.txt`: Android does not compile GLX loader.
+- `rts/builds/headless/CMakeLists.txt`: Android headless does not require desktop OpenGL discovery.
+
+External dependency facts: engine still requires DevIL and zlib; FreeType is found under `rts/lib`; headless stubs require SDL2 headers even with `NO_SOUND=ON`. CI currently attempts to build DevIL/zlib/FreeType/SDL2 via Android vcpkg triplet. This provisioning is unverified and may be the first workflow failure. Rendering's GLX handler remains part of graphics source set and is not yet integrated for Android; headless target must be checked to ensure it is excluded.
+
+Not yet proven: NDK compilation, Bionic compatibility, Android startup, shared-library runtime, graphics, APK, or multiplayer determinism. `CrashHandler` API behavior and Android's `ThreadControls` declarations require compile validation.

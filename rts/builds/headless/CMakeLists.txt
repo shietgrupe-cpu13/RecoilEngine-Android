@@ -13,7 +13,9 @@ remove_definitions(-DAVI_CAPTURING)
 
 set(OpenGL_GL_PREFERENCE LEGACY)
 
-find_package(OpenGL 3.0 REQUIRED)
+if(NOT ANDROID)
+	find_package(OpenGL 3.0 REQUIRED)
+endif()
 
 # headlessstubs are our stubs that replace libGL, libGLU, libGLEW, libSDL (yes really!)
 list(APPEND engineHeadlessLibraries headlessStubs)

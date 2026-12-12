@@ -210,6 +210,21 @@ if     (APPLE)
 			${sources_engine_System_Platform_Mac}
 			${sources_engine_System_Threading}
 		)
+elseif (ANDROID)
+	# Android shares the pthread/Linux threading primitives, but not the
+	# desktop crash handler, X11 window helpers, or glibc assumptions.
+	make_global_var(sources_engine_System_Threading ${sources_engine_System_Threading}
+		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Linux/CpuTopology.cpp"
+		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Linux/Futex.cpp"
+		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Linux/ThreadSupport.cpp"
+		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Linux/SoLib.cpp"
+	)
+	make_global_var(sources_engine_System
+		${sources_engine_System}
+		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Android/CrashHandler.cpp"
+		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Linux/Hardware.cpp"
+		${sources_engine_System_Threading}
+	)
 elseif (UNIX)
 	make_global_var(sources_engine_System_Threading ${sources_engine_System_Threading} ${sources_engine_System_Threading_Linux})
 	make_global_var(sources_engine_System

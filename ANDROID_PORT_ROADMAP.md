@@ -1,0 +1,18 @@
+﻿# Android Port Roadmap
+
+## Current implementation state
+
+- Foundation: official upstream `c0406e7479274274e93872d798e12c84a6dc339c` on branch `android/arm64` in `E:\BAR-ANDROID`.
+- Apple Silicon baseline remains on `E:\BAR` `main` at `a49a8ecc52`.
+- Initial Android source selection distinguishes `ANDROID` from desktop `UNIX`; it selects Linux threading primitives and shared-object loading while excluding desktop crash and window helpers.
+- Headless Android skips OpenGL package discovery; glad avoids compiling its GLX loader; Android skips generic libunwind linkage.
+- A manually dispatchable/PR GitHub Actions workflow uses NDK r28, Ninja, arm64-v8a, ccache, NO_SOUND and checks ELF architecture/dependencies.
+
+## Milestones
+
+1. **NDK headless artifact:** resolve real configure/compile/link failures, verify Android ELF and dependencies, runtime smoke test with Android runner/device.
+2. **Platform hardening:** replace placeholder Android crash reporting with logcat/NDK unwind, validate Bionic filesystem paths, thread topology/scheduling and dynamic library loading.
+3. **SDL/EGL proof:** Android activity lifecycle and native window, establish EGL context; evaluate Zink against actual Mali capabilities. No graphics implementation is claimed yet.
+4. **APK and playable game:** touch controls, storage/data directory, audio, packaging; validate BAR content separately from engine binaries, then simulation sync and multiplayer gates.
+
+Never change deterministic simulation behavior for performance. Existing upstream ARM64/NEON/streflop foundation is retained without duplicate transplantation.

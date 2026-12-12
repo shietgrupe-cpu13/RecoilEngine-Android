@@ -1,0 +1,7 @@
+﻿# Android Next Task
+
+1. Commit and push the initial CMake/Android crash isolation and workflow as one reviewable implementation patch.
+2. Inspect the single GitHub Actions run. If dependency installation or configuration fails, retrieve only failed-job logs, fix the root cause, and allow one corrective run.
+3. Verify a produced binary via NDK `llvm-readelf` (`ELF64`, `AArch64`, Android system libraries only) and confirm artifact SHA is built from the recorded workflow commit. Then execute a bounded startup test on Android/adb if available.
+4. Ask Savant to review the concrete source diff, especially crash-handler stubs and Android source selection; resolve substantive findings.
+5. Replace placeholder crash reporting and verify Android paths/loading/thread semantics before proceeding to SDL/EGL graphics work.
