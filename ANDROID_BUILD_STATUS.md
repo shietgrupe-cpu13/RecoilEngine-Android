@@ -5,3 +5,9 @@ Date: 2026-12-12. Branch `android/arm64`, upstream base `c0406e7479274274e93872d
 Implementation: first Android CMake source-selection and headless guards are present; Android crash handling is a no-stacktrace placeholder. Workflow `.github/workflows/android-headless.yml` requests NDK r28.2, Android API 26, `arm64-v8a`, Ninja, ccache, `NO_SOUND=ON`; it attempts to build external dependencies with vcpkg and then build `engine-headless`, inspect ELF header/dynamic section, and upload logs/artifact with source SHA.
 
 Validation to date: `git diff --check` passed. No CMake configure, compilation, GitHub Actions result, artifact, ELF inspection, Android execution, or independent patch review has succeeded yet. Therefore milestone is incomplete; no successful build claim.
+
+## Update — 2026-12-12 implementation patch
+
+Savant independently reviewed Android topology and threading changes. Android now reports no thread pinning and uses neutral topology data rather than inferring P/E cores from Linux sysfs; affinity query/set APIs are no-ops on Android while Linux behavior is unchanged. The reviewer found these choices consistent with Android scheduler policy and confirmed no synced simulation code is touched. Review is source-only; build validation remains required.
+
+Workflow artifact checks now include ELF machine, Android interpreter, dynamic dependencies, artifact SHA and source revision. Configure output is retained even when configuration fails. Run `48982467604` is still queued with runner id `0` and no steps. No success is claimed.

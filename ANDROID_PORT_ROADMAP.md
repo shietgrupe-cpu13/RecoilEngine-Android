@@ -16,3 +16,7 @@
 4. **APK and playable game:** touch controls, storage/data directory, audio, packaging; validate BAR content separately from engine binaries, then simulation sync and multiplayer gates.
 
 Never change deterministic simulation behavior for performance. Existing upstream ARM64/NEON/streflop foundation is retained without duplicate transplantation.
+
+## Update — Android scheduler policy
+
+Added an Android topology implementation with `THREAD_PIN_POLICY_NONE` and neutral masks; Android affinity calls in `Threading.cpp` are no-ops so Android EAS chooses cores. Savant reviewed these source changes and found no determinism/simulation impact. This remains uncompiled pending GitHub Actions.

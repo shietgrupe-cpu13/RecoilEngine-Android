@@ -5,3 +5,5 @@
 3. Verify a produced binary via NDK `llvm-readelf` (`ELF64`, `AArch64`, Android system libraries only) and confirm artifact SHA is built from the recorded workflow commit. Then execute a bounded startup test on Android/adb if available.
 4. Ask Savant to review the concrete source diff, especially crash-handler stubs and Android source selection; resolve substantive findings.
 5. Replace placeholder crash reporting and verify Android paths/loading/thread semantics before proceeding to SDL/EGL graphics work.
+
+Next patch adds Android EAS-compatible no-pinning topology, no-op affinity hooks, configure-log retention and stronger Android ELF checks. Savant source review found no synced-simulation effects. Current run 48982467604 remains queued with no runner; cancel only if replacing the stale queued revision with this reviewed update, then run exactly one current revision.
