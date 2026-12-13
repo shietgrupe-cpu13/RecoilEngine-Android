@@ -186,3 +186,22 @@ handling. This is a substantial renderer milestone; SDL's working EGL surface
 alone does not close it. Do not make `haveGL4` true by changing flags alone:
 shader translation and draw semantics must be implemented and exercised with
 representative BAR rendering workloads first.
+
+## GLES implementation options and acceptance gates
+
+| Route | Compatibility and implementation cost | Measurable gate |
+|---|---|---|
+| SDL/EGL GLES 3.2 with a compatibility shim | Preserves most existing draw call sites, but the shim must buffer immediate-mode vertices, map fixed-function matrices/state to shaders, decompose quads, and implement save/restore semantics. High cost; Lua's exposed GL API is part of the compatibility surface. | Build a diagnostic renderer with the shim; pass representative HUD, minimap, path, and Lua widget draws; compare captured output against desktop reference screenshots. |
+| Convert renderer call sites to a GLES backend | Cleaner GLES usage and less hidden emulation, but changes span HUD, world, effects, models, UI, and Lua bindings. High cost and higher regression risk across BAR content. | Bring up a map scene in stages; require shader/link success, FBO completeness, expected draw counts, no GL errors, and screenshot comparison on the Poco. |
+| Keep current GL4 model path | Current capability gates require ARB extension names and GLSL 4.30. The device exposes GLES 3.2 and reports no multi-draw-indirect extension. Needs capability abstraction, an indirect-draw fallback, shader adaptation, and preservation of Lua VAO behavior. High cost. | Run model batching with both many commands and one-command fallback; compare visible model counts and frame time against a desktop capture. |
+| Zink over the stock Vulkan driver | Previously measured driver lacks Vulkan `fillModeNonSolid`, `alphaToOne`, and `shaderClipDistance`, below Mesa Zink's documented GL 2.1 baseline. Not currently a usable route without a new driver or Mesa emulation work. Very high cost. | Zink must pass its own profile checks on this exact driver, then report the required desktop GL compatibility profile and pass the Recoil renderer smoke scene. |
+
+The source locations make this a renderer and API compatibility project, not a
+context flag change: `GuiHandler.cpp` contains 27 immediate-mode call sites;
+`LuaOpenGL.cpp` has 56 matrix-mode calls and exposes immediate mode and 1D
+textures; `HUDDrawer.cpp` has compatibility draws; `3DModelVAO.cpp` uses
+client arrays and multi-draw-indirect; and `LuaVAOImpl.cpp` requires the same
+indirect-draw extension. Begin any implementation with the shared compatibility
+contract and capability abstraction, then validate one bounded draw path
+before expanding to game scenes. Synchronized simulation code remains outside
+this renderer work.
