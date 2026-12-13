@@ -2,6 +2,10 @@
 
 #include <SDL.h>
 
+#include <algorithm>
+#include <cstring>
+#include <string>
+
 #include <GLES3/gl3.h>
 
 namespace {
@@ -23,6 +27,123 @@ void LogExtensions()
 		if (extension != nullptr)
 			SDL_Log("SDL_PROBE GL_EXTENSION=%s", reinterpret_cast<const char*>(extension));
 	}
+}
+
+GLuint CompileShader(GLenum type, const char* source, const char* label)
+{
+	const GLuint shader = glCreateShader(type);
+	if (shader == 0) {
+		SDL_Log("SDL_PROBE SHADER_CREATE=%s failed GL_ERROR=0x%x", label, glGetError());
+		return 0;
+	}
+	glShaderSource(shader, 1, &source, nullptr);
+	glCompileShader(shader);
+
+	GLint compiled = GL_FALSE;
+	glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+	if (compiled == GL_TRUE) {
+		SDL_Log("SDL_PROBE SHADER_COMPILE=%s success", label);
+		return shader;
+	}
+
+	GLint logLength = 0;
+	glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLength);
+	std::string infoLog(std::max(logLength, 1), '\0');
+	glGetShaderInfoLog(shader, logLength, nullptr, infoLog.data());
+	SDL_Log("SDL_PROBE SHADER_COMPILE=%s failed: %s", label, infoLog.c_str());
+	glDeleteShader(shader);
+	return 0;
+}
+
+bool LinkShaderProbe(const char* vertexSource, const char* fragmentSource, const char* label)
+{
+	const GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexSource, label);
+	const GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentSource, label);
+	if (vertexShader == 0 || fragmentShader == 0) {
+		if (vertexShader != 0)
+			glDeleteShader(vertexShader);
+		if (fragmentShader != 0)
+			glDeleteShader(fragmentShader);
+		return false;
+	}
+
+	const GLuint program = glCreateProgram();
+	if (program == 0) {
+		SDL_Log("SDL_PROBE PROGRAM_CREATE=%s failed GL_ERROR=0x%x", label, glGetError());
+		glDeleteShader(vertexShader);
+		glDeleteShader(fragmentShader);
+		return false;
+	}
+	glAttachShader(program, vertexShader);
+	glAttachShader(program, fragmentShader);
+	glLinkProgram(program);
+
+	GLint linked = GL_FALSE;
+	glGetProgramiv(program, GL_LINK_STATUS, &linked);
+	if (linked == GL_TRUE) {
+		SDL_Log("SDL_PROBE SHADER_LINK=%s success", label);
+	} else {
+		GLint logLength = 0;
+		glGetProgramiv(program, GL_INFO_LOG_LENGTH, &logLength);
+		std::string infoLog(std::max(logLength, 1), '\0');
+		glGetProgramInfoLog(program, logLength, nullptr, infoLog.data());
+		SDL_Log("SDL_PROBE SHADER_LINK=%s failed: %s", label, infoLog.c_str());
+	}
+
+	glDeleteProgram(program);
+	glDeleteShader(vertexShader);
+	glDeleteShader(fragmentShader);
+	return linked == GL_TRUE;
+}
+
+void ProbeEngineShaderFeatures()
+{
+	constexpr const char* desktopVertex = R"(
+#version 430 core
+layout (location = 0) in vec3 pos;
+layout (location = 6) in uvec4 instData;
+layout(std140, binding = 0) readonly buffer MatrixBuffer { mat4 mat[]; };
+out Data { float vFloat; };
+void main() { vFloat = float(instData.y); gl_Position = mat[instData.x] * vec4(pos, 1.0); }
+)";
+	constexpr const char* desktopFragment = R"(
+#version 430 core
+in Data { float vFloat; };
+out vec4 fragColor;
+void main() { fragColor = vec4(1.0, 1.0, 1.0, vFloat); }
+)";
+	constexpr const char* esVertex = R"(
+#version 320 es
+precision highp float;
+precision highp int;
+layout (location = 0) in vec3 pos;
+layout (location = 6) in uvec4 instData;
+layout(std140, binding = 0) readonly buffer MatrixBuffer { mat4 mat[]; };
+out Data { float vFloat; };
+void main() { vFloat = float(instData.y); gl_Position = mat[instData.x] * vec4(pos, 1.0); }
+)";
+	constexpr const char* esFragment = R"(
+#version 320 es
+precision highp float;
+in Data { float vFloat; };
+out vec4 fragColor;
+void main() { fragColor = vec4(1.0, 1.0, 1.0, vFloat); }
+)";
+
+	const bool desktopShader = LinkShaderProbe(desktopVertex, desktopFragment, "desktop_430");
+	const bool esShader = LinkShaderProbe(esVertex, esFragment, "gles_320_storage_buffer");
+	SDL_Log("SDL_PROBE ENGINE_SHADER_FEATURES desktop_430=%d gles_320_storage_buffer=%d",
+		desktopShader, esShader);
+
+	GLint extensionCount = 0;
+	glGetIntegerv(GL_NUM_EXTENSIONS, &extensionCount);
+	bool multiDrawIndirect = false;
+	for (GLint i = 0; i < extensionCount; ++i) {
+		const auto* extension = reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(i)));
+		if (extension != nullptr && (std::strcmp(extension, "GL_EXT_multi_draw_indirect") == 0 || std::strcmp(extension, "GL_ARB_multi_draw_indirect") == 0))
+			multiDrawIndirect = true;
+	}
+	SDL_Log("SDL_PROBE MULTI_DRAW_INDIRECT_EXTENSION=%d", multiDrawIndirect);
 }
 
 } // namespace
@@ -86,6 +207,7 @@ int main(int, char**)
 	LogString("GL_VERSION", GL_VERSION);
 	LogString("GL_SHADING_LANGUAGE_VERSION", GL_SHADING_LANGUAGE_VERSION);
 	LogExtensions();
+	ProbeEngineShaderFeatures();
 
 	bool running = true;
 	bool isBackgrounded = false;
