@@ -136,8 +136,53 @@ revision is `fa24d868ac2f8fd558e4e914c9863411245db8fd`, and APK SHA-256
 `c4513a17ac0786b0cc56879f5476656eff43e25f6a8702f24462b2f164f8ebc9` matches
 the manifest.
 
-The updated APK has not yet been run on the Poco: the device disconnected
-before installation (`adb devices` returned no devices). Therefore there are
-no measured GLES shader or multi-draw-indirect results yet. Reconnect the
-device, install this exact artifact, and record its `SDL_PROBE` diagnostics
-before making a renderer feature decision.
+APK artifact from run `49079333558` was later installed on the Poco after
+removing the earlier debug-signed probe. It confirmed the device context is
+GLES 3.2 and rejected desktop GLSL 4.30 as expected. The GLES feature test did
+not execute correctly: its raw strings began with a newline, so the driver
+rejected `#version` placement before testing features. The resulting
+`gles_320_storage_buffer=0` is invalid evidence. The extension scan is
+independent of that shader bug and measured
+`MULTI_DRAW_INDIRECT_EXTENSION=0`. Corrected source is in commit
+`cce080ba404de942c33b07e5ab7349f2c1ea1b3d`; Actions run `49079852116` built
+that newer APK and its source revision and SHA-256 were verified. Installation
+of this latest APK was canceled by Android with
+`INSTALL_FAILED_USER_RESTRICTED`, so the corrected GLES shader result remains
+pending.
+
+## Compatibility API blockers confirmed from engine source
+
+The current desktop renderer has two separate API paths, and GLES 3.2 cannot
+be selected as a drop-in replacement for either:
+
+- The non-GL4 compatibility path uses immediate mode, matrix stacks, attribute
+  stacks, client-side arrays, and `GL_QUADS`. The source census across
+  `rts/Rendering`, `rts/Game`, and `rts/Lua` counts 45 `glBegin`/`glEnd` pairs,
+  173 `glMatrixMode`, 110 `glPushMatrix`, 41 `glPushAttrib`, 39
+  `glEnableClientState`, and 35 `GL_QUADS` hits. GLES has none of these fixed
+  function APIs or the quad primitive. A shim would need to translate state,
+  matrix operations, immediate vertices, and quad topology into GLES shaders
+  and buffers; Lua-exposed compatibility calls expand its surface.
+- The GL4 path is gated in `GlobalRendering.cpp` by exact desktop loader flags
+  for `GL_ARB_multi_draw_indirect`, `GL_ARB_uniform_buffer_object`, and
+  `GL_ARB_shader_storage_buffer_object`, plus a GLSL 4.30 test shader. The
+  Poco's extension scan (independent of the shader-string defect) reported
+  `MULTI_DRAW_INDIRECT_EXTENSION=0`; the first diagnostic shader test also
+  confirmed desktop GLSL 4.30 is rejected by the GLES compiler. The GLES 3.20
+  test result from that APK is invalid because its test string had a leading
+  newline before `#version`; the source correction is built in the newer APK,
+  but that APK has not yet been installed on device.
+- Lua VAO support separately requires the ARB names for instanced arrays,
+  draw-elements-base-vertex, and multi-draw-indirect. `LuaFBOs.cpp` exposes 1D
+  texture attachments (`GL_TEXTURE_1D` and `glFramebufferTexture1DEXT`), which
+  GLES does not provide. GLES core equivalents or emulation may exist for
+  individual operations, but current capability checks and exposed API do not
+  select them.
+
+The practical native route is therefore a real GLES renderer adaptation with
+desktop compatibility behavior preserved through an explicit compatibility
+layer or converted call sites, plus GL4 capability/draw fallbacks and Lua API
+handling. This is a substantial renderer milestone; SDL's working EGL surface
+alone does not close it. Do not make `haveGL4` true by changing flags alone:
+shader translation and draw semantics must be implemented and exercised with
+representative BAR rendering workloads first.

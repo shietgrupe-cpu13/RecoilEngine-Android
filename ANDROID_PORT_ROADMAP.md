@@ -80,13 +80,15 @@ features in Zink's minimum GL profile.
 
 ## Update — GLES capability probe build
 
-Actions run `49079333558` built an updated arm64-v8a SDL probe at source
-`1a19d8c6792930f6e1bc802a4c262dd81c855cac`. It contains desktop GLSL 4.30 and
-GLES 3.20 compile/link diagnostics and checks the advertised multi-draw-indirect
-extension. APK source revision and SHA-256 were verified. The Poco disconnected
-before installation, so the device shader results remain pending. Next, run
-that exact artifact on the device, then continue the GLES API compatibility
-inventory; this probe still does not implement Recoil rendering.
+Actions run `49079333558` built source
+`1a19d8c6792930f6e1bc802a4c262dd81c855cac`; it was installed on the Poco and
+found no multi-draw-indirect extension. Its GLES shader diagnostic had a
+leading-newline bug, so that shader result was invalid. Commit
+`cce080ba404de942c33b07e5ab7349f2c1ea1b3d` fixes it, and run `49079852116`
+built the corrected APK with verified source revision and SHA-256. Android
+canceled its install (`INSTALL_FAILED_USER_RESTRICTED`), so device shader
+results are pending. Next, run that exact artifact, then continue the GLES API
+compatibility inventory; this probe still does not implement Recoil rendering.
 
 The installed BAR files at `D:\Games\BAR\Beyond-All-Reason\data` are local
 validation input only. GitHub-hosted runners cannot read that drive. The

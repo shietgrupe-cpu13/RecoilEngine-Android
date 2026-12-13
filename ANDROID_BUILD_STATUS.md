@@ -129,8 +129,14 @@ strings with fixed-size log buffers. The one corrective retry, run
 the APK SHA-256 is
 `c4513a17ac0786b0cc56879f5476656eff43e25f6a8702f24462b2f164f8ebc9`.
 
-This is a diagnostic APK, not an engine renderer build. The Poco disconnected
-before the updated artifact could be installed, so shader capability results
+This is a diagnostic APK, not an engine renderer build. Run `49079333558` was
+installed and run on the Poco: desktop GLSL 4.30 rejection was expected, but
+the GLES probe incorrectly placed a newline before `#version`, invalidating
+the GLES shader result. The extension scan independently reported no
+multi-draw-indirect extension. Commit
+`cce080ba404de942c33b07e5ab7349f2c1ea1b3d` fixes the string placement, and run
+`49079852116` built the corrected APK. Android canceled its install with
+`INSTALL_FAILED_USER_RESTRICTED`; corrected GLES shader capability results
 remain pending. Hosted Actions runners cannot read local
 `D:\Games\BAR\Beyond-All-Reason\data`; compilation and the prior headless
 startup smoke test do not require game content. Keep content validation on a
