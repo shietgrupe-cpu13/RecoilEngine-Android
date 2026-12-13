@@ -104,6 +104,13 @@ int main(int argc, char* argv[])
 	return (Run(argc, argv));
 }
 
+#if defined(RECOIL_ANDROID_SDL_APP)
+extern "C" EXPORT_CLAUSE int SDL_main(int argc, char* argv[])
+{
+	return main(argc, argv);
+}
+#endif
+
 
 
 #ifdef _WIN32

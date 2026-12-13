@@ -10,7 +10,7 @@
 	#include <windows.h>
 	#include "System/Input/MouseInput.h"
 	typedef unsigned char byte;
-#elif !defined(__APPLE__)
+#elif !defined(__APPLE__) && !defined(__ANDROID__)
 	#include <X11/Xcursor/Xcursor.h>
 	#include <SDL_syswm.h>
 #endif
@@ -23,7 +23,9 @@
 #include "System/SpringMath.h"
 
 #include <SDL_config.h>
-#include <SDL_syswm.h>
+#if !defined(__ANDROID__)
+	#include <SDL_syswm.h>
+#endif
 #include <SDL_mouse.h>
 #include <SDL_events.h>
 #endif
@@ -145,7 +147,7 @@ private:
 #elif !defined(HEADLESS)
 
 
-#ifndef __APPLE__
+#if !defined(__APPLE__) && !defined(__ANDROID__)
 // X11/Wayland
 class HardwareCursorX11: public IHardwareCursor {
 public:
@@ -217,6 +219,9 @@ IHardwareCursor* IHardwareCursor::Alloc(void* mem) {
 #elif defined(__APPLE__)
 	static_assert(sizeof(HardwareCursorSDL) <= CMouseCursor::HWC_MEM_SIZE, "");
 	return (new (mem) HardwareCursorSDL());
+#elif defined(__ANDROID__)
+	static_assert(sizeof(HardwareCursorNull) <= CMouseCursor::HWC_MEM_SIZE, "");
+	return (new (mem) HardwareCursorNull());
 #else //LINUX
 	static_assert(sizeof(HardwareCursorX11) <= CMouseCursor::HWC_MEM_SIZE, "");
 	static_assert(sizeof(HardwareCursorSDL) <= CMouseCursor::HWC_MEM_SIZE, "");

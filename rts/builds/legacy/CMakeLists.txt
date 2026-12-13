@@ -22,14 +22,19 @@ find_package(SDL2 MODULE REQUIRED)
 
 set(engineLibraries SDL2::SDL2)
 
-set(OpenGL_GL_PREFERENCE LEGACY)
-find_package_static(OpenGL 3.0 REQUIRED)
-list(APPEND engineLibraries OpenGL::GL)
+if (ANDROID)
+	find_library(ANDROID_GLESV3_LIBRARY GLESv3 REQUIRED)
+	list(APPEND engineLibraries ${ANDROID_GLESV3_LIBRARY})
+else()
+	set(OpenGL_GL_PREFERENCE LEGACY)
+	find_package_static(OpenGL 3.0 REQUIRED)
+	list(APPEND engineLibraries OpenGL::GL)
 
-find_fontconfig_hack()
-find_package_static(Fontconfig 2.11 REQUIRED)
-list(APPEND engineLibraries Fontconfig::Fontconfig)
-add_definitions(-DUSE_FONTCONFIG)
+	find_fontconfig_hack()
+	find_package_static(Fontconfig 2.11 REQUIRED)
+	list(APPEND engineLibraries Fontconfig::Fontconfig)
+	add_definitions(-DUSE_FONTCONFIG)
+endif()
 
 if (NOT WIN32)
 	find_package_static(EXPAT 2.2.5 REQUIRED)
@@ -41,7 +46,7 @@ find_freetype_hack() # hack to find different named freetype.dll
 find_package_static(Freetype 2.8.1 REQUIRED)
 list(APPEND engineLibraries Freetype::Freetype)
 
-if    (UNIX AND NOT APPLE)
+if    (UNIX AND NOT APPLE AND NOT ANDROID)
 	find_package(X11 REQUIRED)
 	target_link_libraries(Game PRIVATE X11::Xcursor)
 	list(APPEND engineLibraries ${X11_Xcursor_LIB} ${X11_X11_LIB})
@@ -73,11 +78,22 @@ list(APPEND engineIncludes ${ENGINE_SRC_ROOT_DIR}/lib/cereal/include)
 include_directories(${engineIncludes})
 
 ### Build the executable
-add_executable(engine-legacy ${EXE_FLAGS} ${engineSources} ${ENGINE_ICON} ${engineHeaders})
+if (ANDROID)
+	add_library(engine-legacy SHARED ${EXE_FLAGS} ${engineSources} ${ENGINE_ICON} ${engineHeaders})
+	target_compile_definitions(engine-legacy PRIVATE RECOIL_ANDROID_SDL_APP)
+else()
+	add_executable(engine-legacy ${EXE_FLAGS} ${engineSources} ${ENGINE_ICON} ${engineHeaders})
+endif()
+
 target_link_libraries(engine-legacy ${engineLibraries} Game)
+if (ANDROID AND ANDROID_EXTRA_STATIC_LIBRARIES)
+	target_link_libraries(engine-legacy ${ANDROID_EXTRA_STATIC_LIBRARIES})
+endif()
 
 # Export symbols for plugin access (replaces CMP0065 OLD behavior)
-set_target_properties(engine-legacy PROPERTIES ENABLE_EXPORTS TRUE)
+if (NOT ANDROID)
+	set_target_properties(engine-legacy PROPERTIES ENABLE_EXPORTS TRUE)
+endif()
 
 if(MSVC)
     target_link_libraries(engine-legacy engine-natvis)
@@ -88,3 +104,7 @@ endif()
 install(TARGETS engine-legacy DESTINATION ${BINDIR})
 
 create_engine_build_and_install_target(legacy)
+
+if (ANDROID)
+	set_target_properties(engine-legacy PROPERTIES OUTPUT_NAME "main")
+endif()
