@@ -100,7 +100,13 @@ if(PREFER_STATIC_LIBS)
   prefer_static_libs()
   find_package(PNG 1.6.37 QUIET)
   find_package(TIFF 4.1.0 QUIET)
-  find_package(JPEG 90 QUIET)
+  if(ANDROID)
+    # Android's vcpkg JPEG dependency is libjpeg-turbo, which reports the
+    # compatible libjpeg API version (62) rather than IJG's package version.
+    find_package(JPEG QUIET)
+  else()
+    find_package(JPEG 90 QUIET)
+  endif()
   find_package(GIF 5.2.1 QUIET)
   unprefer_static_libs()
   
