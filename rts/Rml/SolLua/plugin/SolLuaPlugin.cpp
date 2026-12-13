@@ -51,6 +51,8 @@ namespace Rml::SolLua
 	{
 	}
 
+	SolLuaPlugin::~SolLuaPlugin() = default;
+
 	int SolLuaPlugin::GetEventClasses()
 	{
 		return EVT_BASIC | EVT_DOCUMENT;

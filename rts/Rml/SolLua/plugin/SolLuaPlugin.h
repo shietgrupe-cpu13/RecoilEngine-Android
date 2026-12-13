@@ -54,6 +54,7 @@ namespace Rml::SolLua
 	public:
 		SolLuaPlugin(sol::state_view lua_state);
 		SolLuaPlugin(sol::state_view lua_state, const Rml::String& lua_environment_identifier);
+		~SolLuaPlugin() override;
 
 		void RemoveLuaItems();
 		void AddContextTracking(Context* context);
