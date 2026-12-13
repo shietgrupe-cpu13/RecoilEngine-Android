@@ -40,7 +40,7 @@ CI run `49004425508` validated the two SDL include roots and compiled for about 
 
 Current source revision: `4ffbe95d0385448c1af8242a7a5586326d038f95` on `android/arm64`, based on official upstream `c0406e7479274274e93872d798e12c84a6dc339c`. Apple Silicon checkout `E:\BAR` remains untouched at `main` / `a49a8ecc52`.
 
-Follow the single GitHub Actions run `49055659084` to terminal status. It validates the generic sol2 callback-thunk correction after run `49053859750` reached 859/1315 actions and exposed the same NDK callback conversion error in multiple RmlUi bindings. The workflow uses NDK r28.2, Android API 26, arm64-v8a, Ninja, `NO_SOUND=ON`, Android vcpkg dependencies, and ccache.
+Follow the single GitHub Actions run `49057444511` to terminal status. It validates commit `d8e5b4f5c1489a57830d3ca96edbcd99333a59ab`, which excludes the X11 header and `XInitThreads()` call for Android. Preceding run `49055659084` passed the generic sol2 callback-thunk fix and then failed on the unconditional `X11/Xlib.h` include. Savant confirmed SDL's Android backend does not use Xlib and existing Linux/OpenBSD initialization is preserved. Workflow uses NDK r28.2, Android API 26, arm64-v8a, Ninja, `NO_SOUND=ON`, Android vcpkg dependencies, and ccache.
 
 If it fails, inspect only relevant compiler/linker diagnostics, ask Savant to review the focused correction, and issue one corrective retry. If it succeeds, verify artifact source revision and SHA-256, ELF64/AArch64 interpreter and dynamic dependencies, then attempt an Android-compatible startup smoke test if a runner/device is available. Do not proceed to graphics integration until the headless artifact is verified.
 
