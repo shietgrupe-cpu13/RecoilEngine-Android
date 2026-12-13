@@ -84,12 +84,24 @@ jobs:
           curl_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libcurl.a -print -quit)"
           ssl_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libssl.a -print -quit)"
           crypto_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libcrypto.a -print -quit)"
+          png_header="$(find "$prefix/include" -type f -name png.h -print -quit)"
+          png_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name 'libpng*.a' -print -quit)"
+          tiff_header="$(find "$prefix/include" -type f -name tiffio.h -print -quit)"
+          tiff_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libtiff.a -print -quit)"
+          jpeg_header="$(find "$prefix/include" -type f -name jpeglib.h -print -quit)"
+          jpeg_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libjpeg.a -print -quit)"
+          gif_header="$(find "$prefix/include" -type f -name gif_lib.h -print -quit)"
+          gif_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name 'libgif*.a' -print -quit)"
           test -n "$il_header" && test -n "$il_lib" && test -n "$ilu_lib"
           test -n "$sdl_header" && test -n "$sdl_lib"
           test -f "$prefix/include/SDL2/SDL_rect.h"
           test -n "$ft_header" && test -n "$ft_lib"
           test -n "$curl_header" && test -n "$curl_lib"
           test -n "$ssl_lib" && test -n "$crypto_lib"
+          test -n "$png_header" && test -n "$png_lib"
+          test -n "$tiff_header" && test -n "$tiff_lib"
+          test -n "$jpeg_header" && test -n "$jpeg_lib"
+          test -n "$gif_header" && test -n "$gif_lib"
           {
             echo "IL_INCLUDE_DIR=$(dirname "$il_header")"
             echo "IL_LIBRARIES=$il_lib"
@@ -108,6 +120,16 @@ jobs:
             echo "CURL_LIBRARY_RELEASE=$curl_lib"
             echo "CURL_LIBRARY_DEBUG=$curl_lib"
             echo "ANDROID_VCPKG_LIB_DIR=$prefix/lib"
+            echo "PNG_PNG_INCLUDE_DIR=$(dirname "$png_header")"
+            echo "PNG_LIBRARY=$png_lib"
+            echo "PNG_LIBRARY_RELEASE=$png_lib"
+            echo "PNG_LIBRARY_DEBUG=$png_lib"
+            echo "TIFF_INCLUDE_DIR=$(dirname "$tiff_header")"
+            echo "TIFF_LIBRARY=$tiff_lib"
+            echo "JPEG_INCLUDE_DIR=$(dirname "$jpeg_header")"
+            echo "JPEG_LIBRARY=$jpeg_lib"
+            echo "GIF_INCLUDE_DIR=$(dirname "$gif_header")"
+            echo "GIF_LIBRARY=$gif_lib"
             echo "PKG_CONFIG_LIBDIR=$prefix/lib/pkgconfig:$prefix/share/pkgconfig"
           } >> "$GITHUB_ENV"
 
@@ -122,6 +144,11 @@ jobs:
             -DPREFER_STATIC_LIBS=ON -DPKG_CONFIG_ARGN=--static \
             -DBUILD_spring-legacy=OFF -DBUILD_spring-dedicated=OFF -DBUILD_spring-headless=ON \
             -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/vcpkg/installed/arm64-android" \
+            -DPNG_PNG_INCLUDE_DIR="$PNG_PNG_INCLUDE_DIR" -DPNG_LIBRARY="$PNG_LIBRARY" \
+            -DPNG_LIBRARY_RELEASE="$PNG_LIBRARY_RELEASE" -DPNG_LIBRARY_DEBUG="$PNG_LIBRARY_DEBUG" \
+            -DTIFF_INCLUDE_DIR="$TIFF_INCLUDE_DIR" -DTIFF_LIBRARY="$TIFF_LIBRARY" \
+            -DJPEG_INCLUDE_DIR="$JPEG_INCLUDE_DIR" -DJPEG_LIBRARY="$JPEG_LIBRARY" \
+            -DGIF_INCLUDE_DIR="$GIF_INCLUDE_DIR" -DGIF_LIBRARY="$GIF_LIBRARY" \
             -DIL_INCLUDE_DIR="$IL_INCLUDE_DIR" -DIL_LIBRARIES="$IL_LIBRARIES" -DILU_LIBRARIES="$ILU_LIBRARIES" \
             -DSDL2_INCLUDE_DIRS="$SDL2_INCLUDE_DIRS" -DSDL2_LIBRARY="$SDL2_LIBRARY" -DSDL2_LIBRARIES="$SDL2_LIBRARIES" \
             -DFREETYPE_INCLUDE_DIRS="$FREETYPE_INCLUDE_DIRS" -DFREETYPE_INCLUDE_DIR_ft2build="$FREETYPE_INCLUDE_DIR_ft2build" \
