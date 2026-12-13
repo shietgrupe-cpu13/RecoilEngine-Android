@@ -1,4 +1,4 @@
-﻿# Android Platform Audit (implementation update)
+# Android Platform Audit (implementation update)
 
 Baseline is official upstream `c0406e7479274274e93872d798e12c84a6dc339c`. Independent Savant audit commit `3dbd3ba0ab69a98c2a9aaf0085c88c931acf8c32` confirmed upstream already includes ARM64/SSE2NEON and deterministic FP foundations. Apple Silicon work remains isolated in `E:\BAR` `main` (`a49a8ecc52`); no transplantation was performed.
 
@@ -48,3 +48,8 @@ Run 49070565229 compiled the engine and reached the final link. Linker diagnosti
 
 
 Follow-up to run 49070565229: Android's selected platform source set omitted MessageBox and window manager helper definitions referenced by the headless-linked renderer. Android-specific logger-backed message reporting and window helper definitions are now selected. Static FreeType and TIFF also require Brotli, BZip2, and LZMA archives, which the workflow now appends to the final executable link. CI validation is pending.
+
+
+## Verified native artifact and target smoke test — 2026-12-13
+
+Actions run 49073510385 produced an ELF64 AArch64 PIE for API 26 with /system/bin/linker64 and Android-only NEEDED libraries. Artifact source SHA matches commit 60711130902081df8fe2b1e903d257602a53be2d; independently calculated executable SHA-256 is 17c740085aefbbe1ed2f5c83c98e6b4b5d5d9f4671d9e689e6a8cebb3fdf6f0c. The binary ran on the connected Poco X7 Pro (2412DPC0AG) with --sync-version, returning 6071113 android/arm64 and exit code 0. This is headless process startup only; Android SDL surface creation and renderer compatibility remain untested.

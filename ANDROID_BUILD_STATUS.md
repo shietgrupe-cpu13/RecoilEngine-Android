@@ -1,4 +1,4 @@
-﻿# Android Build Status
+# Android Build Status
 
 Date: 2026-12-12. Branch `android/arm64`, upstream base `c0406e7479274274e93872d798e12c84a6dc339c`.
 
@@ -62,3 +62,9 @@ CI run 49070565229 compiled through the final link and reported unresolved Brotl
 
 
 CI run 49072892141 stopped at CMake configure because the headless target used CMake's plain target_link_libraries signature before the Android-specific dependency append used the keyword signature. The combined platform/static-library changes did not reach compilation. The append now uses the established plain signature; next CI run will validate configuration and then compile/link.
+
+## Verified headless milestone — 2026-12-13
+
+Branch android/arm64, source commit 60711130902081df8fe2b1e903d257602a53be2d (upstream base c0406e7479274274e93872d798e12c84a6dc339c). GitHub Actions run 49073510385 completed successfully: NDK configure, external dependency installation, all 1317 Ninja actions, ELF verification, and artifact upload passed. Artifact ID: 16659437531; name: recoil-android-arm64-60711130902081df8fe2b1e903d257602a53be2d; compressed size: 114,433,819 bytes. The artifact source-revision.txt matches the run's source SHA. Independently extracted executable size: 442,498,552 bytes. SHA-256: 17c740085aefbbe1ed2f5c83c98e6b4b5d5d9f4671d9e689e6a8cebb3fdf6f0c, matching artifact.sha256.
+
+Local readelf confirms ELF64 AArch64 PIE, interpreter /system/bin/linker64, and only Android system dependencies: libm.so, libdl.so, libz.so, libandroid.so, libc.so. No GL, X11, GNU unwind, or GNU C++ runtime dependency is present. The artifact ran on the connected Poco X7 Pro (model 2412DPC0AG) with a temporary write directory and --sync-version; exit code 0 and output: 6071113 android/arm64. The temporary device executable was removed. This verifies native process startup on the target, not game data, graphics, input, audio, or gameplay.

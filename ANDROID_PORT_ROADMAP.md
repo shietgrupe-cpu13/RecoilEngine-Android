@@ -1,4 +1,4 @@
-﻿# Android Port Roadmap
+# Android Port Roadmap
 
 ## Current implementation state
 
@@ -36,3 +36,8 @@ Current milestone remains the CI-built Android ARM64 headless executable. The la
 
 
 The latest final-link diagnostics identified static FreeType/TIFF transitive libraries and missing Android window/message helper definitions. A combined patch now supplies these target archives and Android platform implementations. The headless artifact remains the active milestone; graphics and APK work remains deferred until artifact verification.
+
+
+## Milestone 1 complete — Android ARM64 headless engine
+
+Run 49073510385 built and uploaded the ARM64 binary at source commit 60711130902081df8fe2b1e903d257602a53be2d. The artifact passed ELF/dependency checks, independent SHA verification, and a --sync-version smoke test on the Poco X7 Pro target. Continue with the graphical application path: Android SDL lifecycle and input, EGL context creation, graphics backend compatibility, audio, APK packaging, then game-content and gameplay validation. These later milestones have not been implemented or tested.

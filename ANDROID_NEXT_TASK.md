@@ -1,4 +1,4 @@
-﻿# Android Next Task
+# Android Next Task
 
 1. Commit and push the initial CMake/Android crash isolation and workflow as one reviewable implementation patch.
 2. Inspect the single GitHub Actions run. If dependency installation or configuration fails, retrieve only failed-job logs, fix the root cause, and allow one corrective run.
@@ -48,3 +48,8 @@ No linked engine, Android binary, runtime smoke test, graphics context, APK, or 
 
 
 Run 49072892141 stopped in CMake configure on mixed target_link_libraries signatures for engine-headless. The extra Android static archives now use the existing plain signature. Retry once and continue through compilation, final link, ELF checks, and source-revision verification.
+
+
+## Current milestone — 2026-12-13
+
+The Android ARM64 headless artifact is built and verified through Actions run 49073510385, with ELF and checksum independently checked and a successful --sync-version smoke test on Poco X7 Pro model 2412DPC0AG. Next milestone: add a separate Android SDL application path and validate surface/activity lifecycle, then establish an EGL context before graphics backend selection. No rendering, touch input, audio, APK, game-content loading, or gameplay has yet been tested.
