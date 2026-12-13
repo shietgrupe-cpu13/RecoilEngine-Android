@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - android/arm64
+    paths-ignore:
+      - 'android/sdl-probe/**'
+      - '.github/workflows/android-sdl-probe.yml'
+      - 'ANDROID_*.md'
   pull_request:
     paths:
       - 'CMakeLists.txt'
