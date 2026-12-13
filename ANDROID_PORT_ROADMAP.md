@@ -25,4 +25,8 @@ The headless CI now explicitly enables only the headless engine variant, avoidin
 
 The headless-only CI now reaches compilation. Its first compiler blocker is a libc++ incomplete-type destructor error in the pinned RmlUi submodule. A CI-only patch mirrors the upstream out-of-line destructor fix after checking the exact RmlUi revision; the submodule itself is not advanced. The next gate is verifying patch application and continuing the engine compile.
 
+## Update — 2026-12-13 sol2 Android compile blocker
+
+CI runs `49051857912` and `49053859750` confirmed that sol2 3.2.3's static member-variable callback function address conversion fails under the Android NDK Clang toolchain. The second run reached 859/1315 compile actions, beyond the first binding workaround, then exposed the same failure for `Rml::Vector2i` fields. A generic workaround in `rts/lib/sol2/sol.hpp` now routes both affected member-variable callback cases through noncapturing `lua_CFunction` lambdas, keeping the original call specialization and upvalue layout. Savant reviewed the thunk's template legality and behavior. Run `49055659084` is validating this change; native link and ELF verification are still pending.
+
 The initial RmlUi patch application used zero-context git hunks and CI showed they landed at EOF. This was replaced by a SHA-guarded exact-anchor Python patch script. Local source inspection verified intended insertion points; CI compile remains the validation gate.
