@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstring>
 #include <sstream>
+#include <utility>
 #include <nowide/cstdlib.hpp>
 #include <nowide/convert.hpp>
 
@@ -17,7 +18,8 @@
 	#ifndef SHGFP_TYPE_CURRENT
 		#define SHGFP_TYPE_CURRENT 0
 	#endif
-#else
+#elif !defined(__ANDROID__)
+	// Bionic does not provide wordexp; Android uses the small expander below.
 	#include <wordexp.h>
 #endif
 
@@ -128,6 +130,127 @@ const std::vector<DataDir>& DataDirLocater::GetDataDirs() const
 	return dataDirs;
 }
 
+#if defined(__ANDROID__)
+static bool ExpandAndroidPath(const std::string& input, std::string& result, unsigned int depth = 0)
+{
+	if (depth >= 10)
+		return false;
+
+	std::string out;
+	char quote = '\0';
+
+	for (size_t pos = 0; pos < input.size();) {
+		const char ch = input[pos];
+		if (ch == '`')
+			return false;
+
+		if (quote == '\'') {
+			if (ch == quote) {
+				quote = '\0';
+				++pos;
+				continue;
+			}
+			out += ch;
+			++pos;
+			continue;
+		}
+
+		if (ch == '\\' && pos + 1 < input.size()) {
+			const char escaped = input[pos + 1];
+			const bool escapeInQuote = quote == '"' && (escaped == '$' || escaped == '\\' || escaped == '"');
+			const bool escapeOutsideQuote = quote == '\0' && (escaped == '$' || escaped == '\\' || escaped == '\'' || escaped == '"');
+			if (escapeInQuote || escapeOutsideQuote) {
+				out += escaped;
+				pos += 2;
+				continue;
+			}
+		}
+
+		if (quote == '"') {
+			if (ch == '"') {
+				quote = '\0';
+				++pos;
+				continue;
+			}
+			if (ch != '$') {
+				out += ch;
+				++pos;
+				continue;
+			}
+		} else if (ch == '\'' || ch == '"') {
+			quote = ch;
+			++pos;
+			continue;
+		}
+
+		if (ch != '$' || pos + 1 >= input.size()) {
+			out += ch;
+			++pos;
+			continue;
+		}
+
+		if (input[pos + 1] == '(')
+			return false;
+
+		const bool braced = input[pos + 1] == '{';
+		const size_t nameStart = pos + (braced ? 2 : 1);
+		size_t nameEnd = nameStart;
+		if (nameEnd < input.size() && ((input[nameEnd] >= 'A' && input[nameEnd] <= 'Z') || (input[nameEnd] >= 'a' && input[nameEnd] <= 'z') || input[nameEnd] == '_'))
+			++nameEnd;
+		while (nameEnd < input.size() && ((input[nameEnd] >= 'A' && input[nameEnd] <= 'Z') || (input[nameEnd] >= 'a' && input[nameEnd] <= 'z') || (input[nameEnd] >= '0' && input[nameEnd] <= '9') || input[nameEnd] == '_'))
+			++nameEnd;
+
+		if (nameEnd == nameStart || (braced && (nameEnd >= input.size() || (input[nameEnd] != '}' && input[nameEnd] != '-' && !(input[nameEnd] == ':' && nameEnd + 1 < input.size() && input[nameEnd + 1] == '-'))))) {
+			if (braced)
+				return false;
+			out += ch;
+			++pos;
+			continue;
+		}
+
+		const std::string name = input.substr(nameStart, nameEnd - nameStart);
+		const char* const value = nowide::getenv(name.c_str());
+		bool hasFallback = false;
+		bool fallbackOnEmpty = false;
+		size_t expressionEnd = nameEnd;
+		std::string fallback;
+		if (braced && input[nameEnd] != '}') {
+			hasFallback = true;
+			fallbackOnEmpty = input[nameEnd] == ':';
+			const size_t fallbackStart = nameEnd + (fallbackOnEmpty ? 2 : 1);
+			expressionEnd = input.find('}', fallbackStart);
+			if (expressionEnd == std::string::npos)
+				return false;
+			fallback = input.substr(fallbackStart, expressionEnd - fallbackStart);
+			if (fallback.find("${") != std::string::npos)
+				return false;
+		}
+
+		if (value != nullptr && (!fallbackOnEmpty || value[0] != '\0'))
+			out += value;
+		else if (hasFallback) {
+			std::string expandedFallback;
+			if (!ExpandAndroidPath(fallback, expandedFallback, depth + 1))
+				return false;
+			out += expandedFallback;
+		}
+
+		pos = braced ? expressionEnd + 1 : nameEnd;
+	}
+
+	if (quote != '\0')
+		return false;
+
+	if (!out.empty() && out[0] == '~' && (out.size() == 1 || out[1] == '/')) {
+		if (const char* home = nowide::getenv("HOME"))
+			out.replace(0, 1, home);
+	}
+
+	result = std::move(out);
+	return true;
+}
+#endif
+
 std::string DataDirLocater::SubstEnvVars(const std::string& in) const
 {
 	std::string out;
@@ -140,6 +263,9 @@ std::string DataDirLocater::SubstEnvVars(const std::string& in) const
 		return "";
 
 	out = nowide::narrow(out_ws.c_str());
+#elif defined(__ANDROID__)
+	if (!ExpandAndroidPath(in, out))
+		out = in;
 #else
 	std::string previous = in;
 
