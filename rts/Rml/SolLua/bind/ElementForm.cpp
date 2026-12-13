@@ -252,8 +252,14 @@ namespace Rml::SolLua
 		 * @alias RmlUi.SelectOptionsProxyNode {element: RmlUi.Element, value: string}
 		 */
 		namespace_table.new_usertype<options::SelectOptionsProxyNode>("SelectOptionsProxyNode", sol::no_constructor,
-			"element", &options::SelectOptionsProxyNode::Element,
-			"value", &options::SelectOptionsProxyNode::Value
+			"element", sol::property(
+				[](options::SelectOptionsProxyNode& node) { return node.Element; },
+				[](options::SelectOptionsProxyNode& node, Rml::Element* value) { node.Element = value; }
+			),
+			"value", sol::property(
+				[](options::SelectOptionsProxyNode& node) { return node.Value; },
+				[](options::SelectOptionsProxyNode& node, const std::string& value) { node.Value = value; }
+			)
 		);
 		/***
 		 * @class RmlUi.ElementFormControlSelect : RmlUi.Element, RmlUi.ElementFormControl
