@@ -19436,7 +19436,9 @@ namespace sol {
 			using uFx = meta::unqualified_t<Fx>;
 			if constexpr (sizeof...(Args) < 1) {
 				using C = typename meta::bind_traits<uFx>::object_type;
-				lua_CFunction freefunc = &function_detail::upvalue_this_member_variable<C, Fx>::template call<is_yielding, no_trampoline>;
+				lua_CFunction freefunc = [](lua_State* L) {
+					return function_detail::upvalue_this_member_variable<C, Fx>::template call<is_yielding, no_trampoline>(L);
+				};
 
 				int upvalues = 0;
 				upvalues += stack::push(L, nullptr);
@@ -19447,8 +19449,9 @@ namespace sol {
 				using Tu = typename meta::meta_detail::unqualified_non_alias<Args...>::type;
 				constexpr bool is_reference = meta::is_specialization_of_v<Tu, std::reference_wrapper> || std::is_pointer_v<Tu>;
 				if constexpr (meta::is_specialization_of_v<Tu, function_detail::class_indicator>) {
-					lua_CFunction freefunc
-					     = &function_detail::upvalue_this_member_variable<typename Tu::type, Fx>::template call<is_yielding, no_trampoline>;
+					lua_CFunction freefunc = [](lua_State* L) {
+						return function_detail::upvalue_this_member_variable<typename Tu::type, Fx>::template call<is_yielding, no_trampoline>(L);
+					};
 
 					int upvalues = 0;
 					upvalues += stack::push(L, nullptr);
