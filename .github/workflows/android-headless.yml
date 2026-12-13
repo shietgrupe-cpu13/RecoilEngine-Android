@@ -94,6 +94,8 @@ jobs:
           tiff_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libtiff.a -print -quit)"
           jpeg_header="$(find "$prefix/include" -type f -name jpeglib.h -print -quit)"
           jpeg_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libjpeg.a -print -quit)"
+          expat_header="$(find "$prefix/include" -type f -name expat.h -print -quit)"
+          expat_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libexpat.a -print -quit)"
           gif_header="$(find "$prefix/include" -type f -name gif_lib.h -print -quit)"
           gif_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name 'libgif*.a' -print -quit)"
           brotli_decoder_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libbrotlidec.a -print -quit)"
@@ -109,6 +111,7 @@ jobs:
           test -n "$png_header" && test -n "$png_lib"
           test -n "$tiff_header" && test -n "$tiff_lib"
           test -n "$jpeg_header" && test -n "$jpeg_lib"
+          test -n "$expat_header" && test -n "$expat_lib"
           test -n "$gif_header" && test -n "$gif_lib"
           test -n "$brotli_decoder_lib" && test -n "$brotli_common_lib"
           test -n "$bzip2_lib" && test -n "$lzma_lib"
@@ -138,6 +141,8 @@ jobs:
             echo "TIFF_LIBRARY=$tiff_lib"
             echo "JPEG_INCLUDE_DIR=$(dirname "$jpeg_header")"
             echo "JPEG_LIBRARY=$jpeg_lib"
+            echo "EXPAT_INCLUDE_DIR=$(dirname "$expat_header")"
+            echo "EXPAT_LIBRARY=$expat_lib"
             echo "GIF_INCLUDE_DIR=$(dirname "$gif_header")"
             echo "GIF_LIBRARY=$gif_lib"
             echo "ANDROID_EXTRA_STATIC_LIBRARIES=$brotli_decoder_lib;$brotli_common_lib;$bzip2_lib;$lzma_lib"
@@ -160,6 +165,7 @@ jobs:
             -DPNG_LIBRARY_RELEASE="$PNG_LIBRARY_RELEASE" -DPNG_LIBRARY_DEBUG="$PNG_LIBRARY_DEBUG" \
             -DTIFF_INCLUDE_DIR="$TIFF_INCLUDE_DIR" -DTIFF_LIBRARY="$TIFF_LIBRARY" \
             -DJPEG_INCLUDE_DIR="$JPEG_INCLUDE_DIR" -DJPEG_LIBRARY="$JPEG_LIBRARY" \
+            -DEXPAT_INCLUDE_DIR="$EXPAT_INCLUDE_DIR" -DEXPAT_LIBRARY="$EXPAT_LIBRARY" \
             -DGIF_INCLUDE_DIR="$GIF_INCLUDE_DIR" -DGIF_LIBRARY="$GIF_LIBRARY" \
             -DIL_INCLUDE_DIR="$IL_INCLUDE_DIR" -DIL_LIBRARIES="$IL_LIBRARIES" -DILU_LIBRARIES="$ILU_LIBRARIES" \
             -DSDL2_INCLUDE_DIRS="$SDL2_INCLUDE_DIRS" -DSDL2_LIBRARY="$SDL2_LIBRARY" -DSDL2_LIBRARIES="$SDL2_LIBRARIES" \
