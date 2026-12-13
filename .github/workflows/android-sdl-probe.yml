@@ -1,0 +1,82 @@
+name: Android SDL EGL probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android/arm64
+    paths:
+      - 'android/sdl-probe/**'
+      - '.github/workflows/android-sdl-probe.yml'
+  pull_request:
+    paths:
+      - 'android/sdl-probe/**'
+      - '.github/workflows/android-sdl-probe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-sdl-probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK and NDK
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;28.2.13676358"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: libsdl-org/SDL
+          ref: fa24d868ac2f8fd558e4e914c9863411245db8fd
+          path: .ci-sdl
+          fetch-depth: 1
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.1.1'
+
+      - name: Stage pinned SDL Android sources
+        run: |
+          set -euo pipefail
+          test "$(git -C .ci-sdl rev-parse HEAD)" = "fa24d868ac2f8fd558e4e914c9863411245db8fd"
+          rsync -a --exclude='.git' .ci-sdl/ android/sdl-probe/app/jni/SDL/
+          mkdir -p android/sdl-probe/app/src/main/java/org/libsdl/app
+          cp -a .ci-sdl/android-project/app/src/main/java/org/libsdl/app/. \
+            android/sdl-probe/app/src/main/java/org/libsdl/app/
+          printf '%s\n' "$(git -C .ci-sdl rev-parse HEAD)" > sdl-source-revision.txt
+
+      - name: Build arm64-v8a probe APK
+        run: gradle --no-daemon --stacktrace -p android/sdl-probe assembleDebug
+
+      - name: Verify APK contents
+        run: |
+          set -euo pipefail
+          apk=android/sdl-probe/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$apk"
+          unzip -l "$apk" | tee apk-contents.txt
+          grep -q 'lib/arm64-v8a/libmain.so' apk-contents.txt
+          grep -q 'lib/arm64-v8a/libSDL2.so' apk-contents.txt
+          sha256sum "$apk" | tee apk.sha256
+          printf '%s\n' "$GITHUB_SHA" > source-revision.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recoil-android-sdl-probe-${{ github.sha }}
+          path: |
+            android/sdl-probe/app/build/outputs/apk/debug/app-debug.apk
+            apk-contents.txt
+            apk.sha256
+            source-revision.txt
+            sdl-source-revision.txt
+          if-no-files-found: warn

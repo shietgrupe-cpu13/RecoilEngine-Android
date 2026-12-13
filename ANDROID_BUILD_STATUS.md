@@ -68,3 +68,26 @@ CI run 49072892141 stopped at CMake configure because the headless target used C
 Branch android/arm64, source commit 60711130902081df8fe2b1e903d257602a53be2d (upstream base c0406e7479274274e93872d798e12c84a6dc339c). GitHub Actions run 49073510385 completed successfully: NDK configure, external dependency installation, all 1317 Ninja actions, ELF verification, and artifact upload passed. Artifact ID: 16659437531; name: recoil-android-arm64-60711130902081df8fe2b1e903d257602a53be2d; compressed size: 114,433,819 bytes. The artifact source-revision.txt matches the run's source SHA. Independently extracted executable size: 442,498,552 bytes. SHA-256: 17c740085aefbbe1ed2f5c83c98e6b4b5d5d9f4671d9e689e6a8cebb3fdf6f0c, matching artifact.sha256.
 
 Local readelf confirms ELF64 AArch64 PIE, interpreter /system/bin/linker64, and only Android system dependencies: libm.so, libdl.so, libz.so, libandroid.so, libc.so. No GL, X11, GNU unwind, or GNU C++ runtime dependency is present. The artifact ran on the connected Poco X7 Pro (model 2412DPC0AG) with a temporary write directory and --sync-version; exit code 0 and output: 6071113 android/arm64. The temporary device executable was removed. This verifies native process startup on the target, not game data, graphics, input, audio, or gameplay.
+
+## Graphics feasibility check - 2026-12-13
+
+Connected Poco X7 Pro (2412DPC0AG) reports the Mali-G720 MC7 Vulkan driver and
+Android GLES capability value 3.2. The Vulkan JSON reports that the device
+lacks `fillModeNonSolid`, `alphaToOne`, and `shaderClipDistance`. Mesa documents
+these as required even for Zink's minimum OpenGL 2.1 feature level, so the
+stock driver is not currently a viable Zink basis for Recoil. Full device
+observations and the SDL/EGL diagnostic milestone are in
+`ANDROID_GRAPHICS_RESEARCH.md`. No graphical build, APK, EGL context, or renderer
+has been implemented or validated yet.
+
+## SDL/EGL probe implementation — pending validation
+
+Added `android/sdl-probe/` with an SDLActivity-based Android application that
+requests GLES 3.2, captures GL vendor/renderer/version/extensions, paints a
+frame, and logs app/focus/window lifecycle events. It stops rendering while
+backgrounded. `.github/workflows/android-sdl-probe.yml` builds an arm64-v8a APK
+with NDK r28 and SDL 2.30.11 pinned to commit
+`fa24d868ac2f8fd558e4e914c9863411245db8fd`; the workflow checks APK native
+libraries and records source checksums. The patch is not compiled yet, and no
+APK or on-device EGL result is verified. The next gate is one Actions build,
+then install and lifecycle/context verification on the Poco.

@@ -53,3 +53,24 @@ Follow-up to run 49070565229: Android's selected platform source set omitted Mes
 ## Verified native artifact and target smoke test — 2026-12-13
 
 Actions run 49073510385 produced an ELF64 AArch64 PIE for API 26 with /system/bin/linker64 and Android-only NEEDED libraries. Artifact source SHA matches commit 60711130902081df8fe2b1e903d257602a53be2d; independently calculated executable SHA-256 is 17c740085aefbbe1ed2f5c83c98e6b4b5d5d9f4671d9e689e6a8cebb3fdf6f0c. The binary ran on the connected Poco X7 Pro (2412DPC0AG) with --sync-version, returning 6071113 android/arm64 and exit code 0. This is headless process startup only; Android SDL surface creation and renderer compatibility remain untested.
+
+## Graphics capability evidence — 2026-12-13
+
+`adb shell cmd gpu vkjson` on the connected Poco X7 Pro reports Mali-G720 MC7,
+Vulkan 1.3.278, and the following relevant core feature results: `logicOp=1`,
+`fillModeNonSolid=0`, `alphaToOne=0`, `shaderClipDistance=0`. Although the device
+also reports some Vulkan features required by Zink GL 4.6, the missing baseline
+features mean the stock driver cannot meet Mesa's documented Zink GL 2.1
+requirements. `ro.opengles.version=196610` indicates Android GLES capability
+3.2, but actual context creation and GL strings remain unverified. Details and
+sources are in `ANDROID_GRAPHICS_RESEARCH.md`. No graphical application or
+renderer has been implemented yet.
+
+## SDL/EGL diagnostic implementation — pending validation
+
+The SDL/EGL probe project is now implemented at `android/sdl-probe/`: it uses
+SDL's Android Activity bridge, requests GLES 3.2 and logs actual GL details and
+SDL lifecycle events. It is deliberately a separate diagnostic target and does
+not modify Recoil's renderer. The dedicated Actions workflow pins SDL 2.30.11
+to `fa24d868ac2f8fd558e4e914c9863411245db8fd`. Source review is complete; CI
+compilation and device runtime validation are still pending.

@@ -41,3 +41,19 @@ The latest final-link diagnostics identified static FreeType/TIFF transitive lib
 ## Milestone 1 complete — Android ARM64 headless engine
 
 Run 49073510385 built and uploaded the ARM64 binary at source commit 60711130902081df8fe2b1e903d257602a53be2d. The artifact passed ELF/dependency checks, independent SHA verification, and a --sync-version smoke test on the Poco X7 Pro target. Continue with the graphical application path: Android SDL lifecycle and input, EGL context creation, graphics backend compatibility, audio, APK packaging, then game-content and gameplay validation. These later milestones have not been implemented or tested.
+
+## Graphics update — 2026-12-13
+
+Direct device inspection on the connected Poco X7 Pro (2412DPC0AG) records
+Android SDK 37, Android's GLES capability property corresponding to 3.2, and a
+Mali-G720 MC7 Vulkan driver. The driver's reported Vulkan features omit
+`fillModeNonSolid`, `alphaToOne`, and `shaderClipDistance`, which Mesa documents
+as required for Zink's minimum OpenGL 2.1 level. The stock driver is therefore
+not a supported Zink basis on current evidence. The next concrete step is an
+SDL Android Activity/EGL probe APK built by Actions and run on the Poco; it must
+capture the actual GL context and exercise surface lifecycle. See
+`ANDROID_GRAPHICS_RESEARCH.md`.
+
+The initial probe implementation is now present under `android/sdl-probe/` and
+has a dedicated Actions build. It is source-only so far: compilation, APK
+installation, GLES context creation, and lifecycle behavior are unverified.
