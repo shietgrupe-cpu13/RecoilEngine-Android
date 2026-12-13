@@ -64,20 +64,31 @@ Android Vulkan profile result indicate support for Zink's profiles.
    features and Zink profile checks pass. Until then, avoid spending effort on
    packaging Zink for this device.
 
-The initial SDL probe implementation now exists under `android/sdl-probe/` and
-uses SDL 2.30.11 from immutable commit
-`fa24d868ac2f8fd558e4e914c9863411245db8fd`. It requests GLES 3.2, logs actual
-context details and extensions, paints a basic frame, records SDL lifecycle
-events, and stops drawing while backgrounded. The workflow and app source have
-not compiled or run yet.
+The SDL probe is built from SDL 2.30.11 at immutable commit
+`fa24d868ac2f8fd558e4e914c9863411245db8fd`. Actions run `49077898755` succeeded
+at source commit `8275c1ae5a4b43aa2f8bf0834bf2c423ed0e1668` and uploaded artifact
+`16661015902`, `recoil-android-sdl-probe-8275c1ae5a4b43aa2f8bf0834bf2c423ed0e1668`.
+The 2,279,447-byte APK SHA-256 is
+`f97fafdf4bb92914a77f6f0b27a426332085842ed68559a9431ae4bd3cb92b06`; its
+embedded source revision and SDL source revision match the pinned commits.
+Extracted `libmain.so` is ELF64 AArch64 and links Android system libraries,
+`libSDL2.so`, and `libGLESv3.so`.
 
-The probe must be built and packaged through GitHub Actions. Its
-validation criteria are: APK installs on the Poco; SDL owns and recreates the
-surface across pause/resume; a GLES context is made current; actual `GL_VENDOR`,
-`GL_RENDERER`, `GL_VERSION`, and extension strings are captured; and the
-process survives activity pause/resume and surface destruction/recreation.
-The next renderer gate is a small representative engine GL workload, not just
-context creation.
+Installed and launched this APK on the connected Poco X7 Pro (Android API 37,
+model `2412DPC0AG`). Device logcat confirms SDL 2.30.11 created an EGL-backed
+GLES context and rendered frames: vendor `ARM`, renderer `Mali-G720 MC7`,
+version `OpenGL ES 3.2`, shading language `OpenGL ES GLSL ES 3.20`, with 115
+extensions. After sending the app to the background and bringing it forward,
+SDL delivered background/foreground events and reported
+`context_usable=1` with the same GLES version. The app process remained alive.
+Filtered device logs are saved beside the downloaded artifact under
+`.ci-sdl-probe-run-49077898755/` in the local workspace.
+
+This verifies SDL Android Activity startup, surface drawing, GLES context
+creation, and a pause/resume context check on the target. It does not verify a
+destroyed-and-recreated EGL surface, the Recoil renderer, or engine lifecycle
+integration. The next gate is an inventory of desktop compatibility GL calls
+and a small representative engine rendering workload.
 
 ## Sources
 
@@ -85,3 +96,22 @@ context creation.
 - Mesa Android build notes: https://docs.mesa3d.org/android.html
 - Device outputs were obtained directly with `adb shell getprop` and
   `adb shell cmd gpu vkjson` / `vkprofiles` on the connected Poco X7 Pro.
+
+## Initial Recoil renderer surface census
+
+The source requests desktop GL 3.0 by default (`GLContextMajorVersion=3`,
+`GLContextMinorVersion=0`) and leaves `ForceCoreContext=0`, which selects the
+compatibility profile. Lua OpenGL documentation also marks calls as
+compatibility-profile-only. A first text search across `rts/Rendering`,
+`rts/Game`, and `rts/Lua` found 45 `glBegin` uses, 173 `glMatrixMode`, 41
+`glPushAttrib`, 39 `glEnableClientState`, 35 `GL_QUADS`, and 110 `glPushMatrix`
+matches. These are search-hit counts, not a complete or deduplicated runtime
+inventory, but they show that the current renderer relies on a broad desktop
+compatibility API surface.
+
+The verified GLES 3.2 context is not a direct substitute for desktop GL
+compatibility. The next renderer study must classify these calls, state stacks,
+fixed-function matrices, texture targets, GLSL versions, and Lua-visible GL
+behavior against GLES core/extensions. A compatibility path may require
+emulation or replacing call sites; no renderer implementation has been chosen
+or tested yet.

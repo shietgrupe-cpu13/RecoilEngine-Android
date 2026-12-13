@@ -74,3 +74,22 @@ SDL lifecycle events. It is deliberately a separate diagnostic target and does
 not modify Recoil's renderer. The dedicated Actions workflow pins SDL 2.30.11
 to `fa24d868ac2f8fd558e4e914c9863411245db8fd`. Source review is complete; CI
 compilation and device runtime validation are still pending.
+## SDL/EGL milestone verified — 2026-12-13
+
+The separate SDL2 Android probe built successfully through Actions run
+`49077898755` and its APK installed/launched on the Poco X7 Pro. It created a
+GLES 3.2 context (ARM / Mali-G720 MC7, GLSL ES 3.20), produced frames, and
+reported a usable GL context after background/foreground. Source SHA, SDL pin,
+APK hash, artifact ID, and device evidence are recorded in
+`ANDROID_GRAPHICS_RESEARCH.md` and `ANDROID_BUILD_STATUS.md`. This is not an
+engine renderer build. Recoil's desktop compatibility GL surface remains a
+separate high-cost blocker.
+## Engine renderer GLES gap — 2026-12-13
+
+Although SDL/EGL and GLES 3.2 now work on the Poco, Recoil's renderer still
+requests desktop OpenGL 3.0 compatibility by default. Text search across
+Rendering/Game/Lua found dozens to hundreds of compatibility API references
+including immediate-mode drawing, matrix stacks, attribute stacks, and legacy
+client arrays. The GLES context is not a drop-in engine renderer. The current
+milestone is a source/API inventory and a representative engine render test;
+no renderer backend or compatibility shim has been implemented.

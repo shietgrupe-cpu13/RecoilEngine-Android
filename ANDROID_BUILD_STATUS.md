@@ -100,3 +100,19 @@ checkout. The failing log identified only
 SDL checkout passed, and no APK was produced. The workflow now removes that
 unused template wrapper before Gradle setup. One corrective run is pending; no
 probe binary or device result is verified.
+## SDL/EGL probe verified on target — 2026-12-13
+
+Initial Actions attempt `49077732750` failed before compilation because the Gradle setup action rejected SDL's unused template wrapper JAR. Removed that unused JAR from the temporary CI checkout. Corrective Actions run `49077898755` succeeded at source commit `8275c1ae5a4b43aa2f8bf0834bf2c423ed0e1668`. Artifact ID `16661015902`, name `recoil-android-sdl-probe-8275c1ae5a4b43aa2f8bf0834bf2c423ed0e1668`. The 2,279,447-byte APK SHA-256 is `f97fafdf4bb92914a77f6f0b27a426332085842ed68559a9431ae4bd3cb92b06`, matching `apk.sha256`; `source-revision.txt` matches the run head and `sdl-source-revision.txt` matches pinned SDL commit `fa24d868ac2f8fd558e4e914c9863411245db8fd`.
+
+The APK installed successfully on Poco X7 Pro `2412DPC0AG`, Android API 37. Extracted `libmain.so` is ELF64 AArch64 and its dynamic dependencies are Android system libraries plus SDL2/GLESv3. Device logcat confirms SDL 2.30.11, drawable size 2582x1090, GL vendor `ARM`, renderer `Mali-G720 MC7`, version `OpenGL ES 3.2`, GLSL `OpenGL ES GLSL ES 3.20`, and 115 extensions. The app rendered continuously; after HOME/background and foreground, SDL reported `context_usable=1` and the GLES 3.2 version. The process remained alive. Filtered logcat evidence is in the local artifact directory `.ci-sdl-probe-run-49077898755/` and is not committed.
+
+This verifies the SDL Android Activity, surface drawing, GLES context creation, and pause/resume context check. It does not verify engine rendering, explicit EGL surface destruction/recreation, content loading, input, audio, or gameplay. The device probe is diagnostic only.
+## Renderer gap audit — 2026-12-13
+
+The renderer sources default to desktop OpenGL 3.0 compatibility mode
+(`ForceCoreContext=0`). Initial search-hit counts across Rendering/Game/Lua
+include 45 `glBegin`, 173 `glMatrixMode`, 41 `glPushAttrib`, 39
+`glEnableClientState`, 35 `GL_QUADS`, and 110 `glPushMatrix` matches. This is
+not a full call graph, but proves that an SDL GLES context cannot directly run
+the current renderer. A feature-by-feature GLES compatibility plan or a viable
+Zink alternative is still required. No engine rendering has been tested.

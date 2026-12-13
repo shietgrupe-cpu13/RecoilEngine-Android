@@ -57,3 +57,23 @@ capture the actual GL context and exercise surface lifecycle. See
 The initial probe implementation is now present under `android/sdl-probe/` and
 has a dedicated Actions build. It is source-only so far: compilation, APK
 installation, GLES context creation, and lifecycle behavior are unverified.
+## Milestone 2a complete — SDL/EGL probe on Poco X7 Pro
+
+Actions run `49077898755` built the arm64-v8a SDL probe APK from commit
+`8275c1ae5a4b43aa2f8bf0834bf2c423ed0e1668`; artifact `16661015902` is verified
+by source SHA and APK SHA-256. The APK installed and ran on Poco X7 Pro
+`2412DPC0AG`; SDL created GLES 3.2 (Mali-G720 MC7), produced frames, and
+returned a usable context after app background/foreground. See
+`ANDROID_GRAPHICS_RESEARCH.md`. Recoil's engine renderer, surface destruction
+recovery, touch, audio, content loading, APK game integration, simulation, and
+multiplayer are still unimplemented or unverified. Next: map Recoil's desktop
+compatibility GL use to device GLES features and establish a representative
+engine rendering test.
+## Renderer compatibility gap
+
+The Poco's verified GLES 3.2 context does not satisfy Recoil's default desktop
+GL compatibility path. Source search finds widespread fixed-function calls and
+Lua compatibility-profile behavior. Before a graphical engine APK, classify
+this API surface against GLES 3.2/extensions and prove a representative engine
+frame. The stock Mali Vulkan/Zink route remains blocked by missing Vulkan
+features in Zink's minimum GL profile.

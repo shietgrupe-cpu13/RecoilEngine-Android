@@ -1,40 +1,40 @@
 # Android Next Task
 
-## Immediate milestone: build and run SDL/EGL probe
+## Immediate milestone: map Recoil rendering onto the verified device path
 
-The probe source and workflow are now present under `android/sdl-probe/` and
-`.github/workflows/android-sdl-probe.yml`. SDL 2.30.11 Android sources are
-checked out at immutable commit `fa24d868ac2f8fd558e4e914c9863411245db8fd`
-only in CI. This patch has not compiled yet. Run the single Actions workflow
-for the current source commit, inspect any failed stage's relevant diagnostics,
-and allow at most one corrective retry.
+The standalone SDL2 Android Activity/EGL probe now builds through Actions and
+runs on the Poco X7 Pro. The device created GLES 3.2, rendered frames, and
+retained a make-current context after background/foreground. This does not
+exercise Recoil's renderer.
 
-Initial run `49077732750` stopped in Gradle setup because the pinned SDL checkout
-contains an unused wrapper JAR that the Gradle action rejects. The workflow
-now removes that template JAR before setup; the next push is the one corrective
-build attempt.
+The stock Mali Vulkan driver lacks three features Mesa requires even for Zink's
+minimum OpenGL 2.1 support, so do not spend the next step packaging Zink against
+that driver. Inventory the engine's desktop compatibility calls, GL extensions,
+fixed-function state, texture targets, and Lua-exposed GL behavior. Map each
+required feature to GLES 3.2/core or an available extension and identify the
+smallest representative engine frame path. Keep synchronized simulation code
+untouched.
 
-After Actions uploads the APK, install it on the connected Poco X7 Pro and
-capture:
+The next implementation gate is a CI-built Android graphical engine variant
+that creates an SDL window/context and runs a minimal engine GL workload on the
+Poco. It is not a playable BAR APK. Use the installed content at
+`D:\Games\BAR\Beyond-All-Reason\data` only for later local device validation;
+keep it outside the source tree and APK.
 
-- Whether SDL creates an Android native window and GLES context.
-- Actual `GL_VENDOR`, `GL_RENDERER`, `GL_VERSION`, and GL extensions.
-- SDL lifecycle behavior across pause, resume, focus loss, and surface recreation.
-- Install, launch, context creation, and clean shutdown evidence from the device.
+## Evidence
 
-This probe establishes Android SDL/EGL viability only if the device actually
-creates the requested GLES 3.2 context. It does not claim that Recoil's desktop
-OpenGL renderer works on GLES.
+- Actions run `49077898755`, source `8275c1ae5a4b43aa2f8bf0834bf2c423ed0e1668`,
+  uploaded APK artifact `16661015902`.
+- APK SHA-256: `f97fafdf4bb92914a77f6f0b27a426332085842ed68559a9431ae4bd3cb92b06`.
+- On-device context: `ARM` / `Mali-G720 MC7` / `OpenGL ES 3.2`; pause/resume
+  returned `context_usable=1`.
+- Full findings are in `ANDROID_GRAPHICS_RESEARCH.md`.
+## Renderer surface warning
 
-## Renderer decision after the probe
-
-Use the actual context output and a complete inventory of Recoil's GL 4.x
-compatibility calls to estimate a GLES renderer adaptation. The Poco's stock
-Mali Vulkan driver lacks three Vulkan features Mesa Zink requires even for its
-OpenGL 2.1 level, so do not spend the next milestone packaging Zink for that
-stock driver without new capability evidence. Keep Zink as a conditional path
-only if a suitable Vulkan driver passes Mesa's Zink profile checker.
-
-After the probe, integrate engine SDL lifecycle changes, determine the renderer
-path, then proceed to APK packaging, input, storage, audio, content loading,
-simulation synchronization, and multiplayer validation.
+A source scan found many desktop compatibility call sites: 45 `glBegin`, 173
+`glMatrixMode`, 41 `glPushAttrib`, 39 `glEnableClientState`, 35 `GL_QUADS`, and
+110 `glPushMatrix` matches across rendering/game/Lua sources. Recoil defaults
+to a desktop GL 3.0 compatibility context. These counts are only an initial
+search, but show that a GLES 3.2 context alone is insufficient. Inventory the
+call surface and prototype a small representative renderer path before
+integrating BAR content or declaring an Android graphical engine.
