@@ -92,22 +92,19 @@ bool LinkShaderProbe(const char* vertexSource, const char* fragmentSource, const
 
 void ProbeEngineShaderFeatures()
 {
-	constexpr const char* desktopVertex = R"(
-#version 430 core
+	constexpr const char* desktopVertex = R"(#version 430 core
 layout (location = 0) in vec3 pos;
 layout (location = 6) in uvec4 instData;
 layout(std140, binding = 0) readonly buffer MatrixBuffer { mat4 mat[]; };
 out Data { float vFloat; };
 void main() { vFloat = float(instData.y); gl_Position = mat[instData.x] * vec4(pos, 1.0); }
 )";
-	constexpr const char* desktopFragment = R"(
-#version 430 core
+	constexpr const char* desktopFragment = R"(#version 430 core
 in Data { float vFloat; };
 out vec4 fragColor;
 void main() { fragColor = vec4(1.0, 1.0, 1.0, vFloat); }
 )";
-	constexpr const char* esVertex = R"(
-#version 320 es
+	constexpr const char* esVertex = R"(#version 320 es
 precision highp float;
 precision highp int;
 layout (location = 0) in vec3 pos;
@@ -116,8 +113,7 @@ layout(std140, binding = 0) readonly buffer MatrixBuffer { mat4 mat[]; };
 out Data { float vFloat; };
 void main() { vFloat = float(instData.y); gl_Position = mat[instData.x] * vec4(pos, 1.0); }
 )";
-	constexpr const char* esFragment = R"(
-#version 320 es
+	constexpr const char* esFragment = R"(#version 320 es
 precision highp float;
 in Data { float vFloat; };
 out vec4 fragColor;
