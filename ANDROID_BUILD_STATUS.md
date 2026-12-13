@@ -50,3 +50,5 @@ Run `49051857912` (source `af13dbfcb83e469fe0fe82dd190d9860bb782996`) passed SDK
 
 
 CI run 49063291866 compiled all 1315 Ninja actions through the final link step. Linking failed on -lcurl, -lssl, and -lcrypto because the Android vcpkg library directory was absent from executable linker search paths. The workflow now checks the expected OpenSSL archives and adds that library directory to the linker flags. This consolidated fix is pending CI validation; no artifact has been produced or verified.
+
+CI run `49066725557` confirmed the library search path fix: curl and OpenSSL resolved, and the build reached the final link. The remaining undefined symbols are from PNG (used by static DevIL) and Brotli (used by static curl). The consolidated correction enables static dependency interfaces for the Android build, installs DevIL's GIF dependency required by its static finder, and asks pkg-config for curl's static transitive link requirements. This next revision remains uncompiled; the headless artifact is still unverified.
