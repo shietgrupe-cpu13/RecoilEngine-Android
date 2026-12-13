@@ -33,11 +33,13 @@ Three corrections from this independent audit:
    headers, DevIL, FreeType, Zlib, pr-downloader, RmlUi, lunasvg and an OpenGL
    CMake package, and on Android it inherits libunwind+lzma (configure blocker)
    and, for GUI builds, X11/GLX.
-3. **Graphics: Zink is the primary *experimental* route, not a proven one.**
-   Mali Vulkan 1.3 support does not prove Zink compatibility. There is no
-   Vulkan renderer in the engine, and a GLES rewrite would shrink the API BAR
-   depends on. An on-device EGL/Zink proof of concept is mandatory before the
-   graphics milestone.
+3. **Graphics: Zink is blocked on the stock Mali driver; a GLES 3.2 compatibility
+   layer is the viable direction.** The device was measured (independently
+   re-verified here) to lack `fillModeNonSolid`, `alphaToOne` and
+   `shaderClipDistance` — three features Mesa documents as required even for
+   Zink's GL 2.1 minimum. There is no Vulkan renderer in the engine, and a GLES
+   rewrite without a compatibility layer would shrink the API BAR depends on.
+   Deep research is in `research/android/ANDROID_GRAPHICS_BACKEND_EVALUATION.md`.
 
 ---
 
@@ -167,12 +169,17 @@ Checked by content against upstream/master; "not upstream" = absent from
 
 See `research/android/ANDROID_GRAPHICS_BACKEND_EVALUATION.md`.
 
-- **Primary experimental route: Mesa Zink on Android → Mali Vulkan**, with an
-  `AndroidPresentBackend` that owns EGL context creation (compat first, core
-  fallback) and presents via `eglSwapBuffers` on the SDL `ANativeWindow`.
-- **Mali Vulkan 1.3 does not prove Zink compatibility. [corrected]** Required
-  features/extensions (geometry shader, transform feedback, robustness2,
-  maintenance) must be probed on device.
+- **Zink is blocked on the stock driver. [corrected]** The Poco X7 Pro's Mali-G720
+  MC7 reports `fillModeNonSolid=0`, `alphaToOne=0`, `shaderClipDistance=0`
+  (independently re-verified via `adb shell cmd gpu vkjson`). Mesa's Zink
+  documentation lists all three as required even for GL 2.1 support. BAR uses
+  `glPolygonMode` (36 hits) and `glClipPlane` (27), which map to two of them.
+- **Primary direction: GLES 3.2 compatibility layer** over the native Mali GLES
+  driver, with a bounded legacy shim documented in the evaluation:
+  `CVertexArray` on VBOs, matrix/attribute shadow state (extend the existing
+  `GL::State`/`SubState` and `GLMatrixStateTracker`), immediate-mode collector,
+  display-list recorder, shader translation (23 programs), and the 150-function
+  Lua GL surface (58 deprecated).
 - **Audited BAR GL requirements [verified]:** enforced startup minimum is the
   configured context version (default 3.0, `GlobalRendering.cpp:61-62`) plus
   GLSL 2.0; six legacy ARB extensions are required in compat mode
@@ -180,15 +187,18 @@ See `research/android/ANDROID_GRAPHICS_BACKEND_EVALUATION.md`.
   `texture_float`, `texture_non_power_of_two`, `framebuffer_object`); GL4 is
   optional (`haveGL4`, `GlobalRendering.cpp:1156-1160`); shaders use up to
   GLSL 1.50, so a 3.2+ compat context is the practical floor; pervasive
-  immediate-mode/matrix-stack use (172 `glMatrixMode`, 96 `glPushMatrix`,
+  immediate-mode/matrix-stack use (178 `glMatrixMode`, 112 `glPushMatrix`,
   46 `glBegin`, etc.). **[corrected]** GL 3.2 is a geometry-probe guard
   (`GlobalRendering.cpp:960`), not a startup floor.
 - **Do not copy the macOS Metal presentation pipeline.** Reuse only the
   architecture (platform seam, EGL bootstrap, present-cost lesson).
-- **Mandatory:** an EGL/native Android proof-of-concept APK (context +
-  `glGetString` + colored clear + swap) before the graphics milestone.
-- **Fallback:** Zink core profile + core-profile engine fixes; last resort, a
-  GLES adaptation only after documenting missing functionality.
+- **Alternatives researched and rejected:** PanVK/Panfrost supports the G720 on
+  Linux but needs the panfrost kernel driver (unavailable in-app); gl4es covers
+  GL 2.x only (no MRT FBO, crude shader conversion); ANGLE is GLES-only.
+- **Validation gates:** device EGL surface destroy/recreate, all 23 shaders
+  compiled under GLES 3.20, compatibility-layer unit parity against an
+  llvmpipe reference, then menu and skirmish rendering with measured frame
+  times.
 
 ---
 
@@ -320,19 +330,27 @@ configure on Android without platform separation and dependency builds.
   but needs other deps.
 - "OpenGL 3.0 CMake requirement blocks Android" → the version is not enforced;
   EGL/GLES satisfy it; the GUI link of `OpenGL::GL` is the real issue.
-- "Mali Vulkan 1.3 ⇒ Zink works" → not proven.
+- "Mali Vulkan 1.3 ⇒ Zink works" → **measured false for the stock driver**:
+  `fillModeNonSolid`, `alphaToOne`, `shaderClipDistance` are absent, below
+  Zink's documented GL 2.1 minimum. Zink is now a patched-driver research track,
+  not the plan of record; GLES 3.2 compatibility is the viable direction.
+- "GL 3.2 is the hard floor" → it is the geometry-probe guard; the enforced
+  minimum is the configured context version (default 3.0) + GLSL 2.0.
 
 **Unproven hypotheses**
-- Zink can expose a working compatibility context on Mali.
+- A GLES compatibility layer can reproduce BAR rendering with acceptable
+  fidelity and performance.
+- Patched Zink could emulate the missing Mali features correctly.
 - Sustained RTS performance is acceptable on the device.
 - Touch UI can be made playable without engine-level input rework.
 - Affinity pinning hurts more than it helps on this SoC.
 
 **Device-dependent uncertainties**
-- Mali Vulkan extension/feature set.
-- Zink correctness and performance.
+- Real GLES/Zink performance on Mali-G720.
+- Whether every BAR feature (clip planes, line width, logic op) has a faithful
+  GLES mapping.
 - Thermal/memory limits.
-- 16 KB page support.
+- 16 KB page support at runtime (NDK r28+ is aligned by default [docs]).
 
 ---
 
@@ -342,7 +360,27 @@ configure on Android without platform separation and dependency builds.
    strategy) vs the fork baseline (where my worktree currently sits by
    instruction).
 2. Minimum Android API level and STL policy (`c++_shared` vs `c++_static`).
-3. EGL window surface vs pbuffer present model (determines whether the
-   viewport/FBO principle is needed).
+3. Graphics plan of record: GLES 3.2 compatibility layer (recommended) vs a
+   patched-Zink research track; EGL window surface vs pbuffer present model.
 4. How much DevIL/Fontconfig to port vs stub for the first headless build.
 5. Whether AI libraries are built in phase 1 (`AI_TYPES=NONE` recommended).
+
+---
+
+## 14. Post-audit progress on `android/arm64` (external evidence, 2026-12-13)
+
+Codex's implementation branch is rooted at upstream `c0406e7479` (49 commits
+ahead) and has advanced beyond this audit's text:
+
+- **Headless milestone achieved.** GitHub Actions run `49073510385` built
+  `engine-headless` for `arm64-v8a` (all 1317 Ninja actions), verified the ELF
+  (ELF64 AArch64 PIE, interpreter `/system/bin/linker64`, only Bionic/system
+  `DT_NEEDED`: `libm, libdl, libz, libandroid, libc`), and uploaded the artifact.
+  The binary ran on the Poco X7 Pro with exit code 0.
+- **SDL/EGL probe verified.** An SDLActivity APK created a GLES 3.2 context on
+  the device, rendered, and survived pause/resume (`context_usable=1`).
+- These confirm the headless sequence in §9 and the runtime validation rule;
+  they do not exercise graphics, input, audio, content or gameplay.
+
+My independent contribution remains the source-level scope for the next
+graphics decision (see the evaluation document).

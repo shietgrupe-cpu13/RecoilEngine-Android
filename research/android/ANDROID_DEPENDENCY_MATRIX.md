@@ -115,6 +115,7 @@ handler replaced.
 | **Mesa (Zink + Android WSI)** | separate Android build | macOS pin `8f272b1` does not apply | Must build for Android (Meson/NDK) | If Mesa supports it | Shared (`libEGL.so`, GL-named libs) | Android-specific; not the macOS KosmicKrisp patches | Rendering | MIT | Only alternative is a GLES rewrite |
 | **Vulkan loader** | system | Android | `libvulkan.so` provided | Yes | System | None | Zink backend | Khronos | Not bundled |
 | **Mali Vulkan driver** | device | Poco X7 Pro | Vendor driver on device | n/a | System | None | Zink backend | Vendor | Cannot replace |
+| **gl4es** (research only) | latest | GLES compatibility shim | Yes (Android is a listed platform) | Yes | Static/shared | None | None | MIT | Only if a hybrid FPE design is pursued; GL 2.x only, no MRT FBO |
 | **pr-downloader deps (curl/openssl/zlib)** | submodule `e6510b3d` | `tools/pr-downloader` | Cross-build curl/openssl | Yes | Static | Probably | Content download | GPL-2.0 (pr-downloader) | Could disable and side-load content |
 
 ---
@@ -168,16 +169,18 @@ master (`git ls-tree` comparison).
 
 ## 6. NDK r28+ and 16 KB pages
 
-- Android 15+ supports 16 KB page devices; Google Play requires 16 KB
-  compatibility for apps targeting Android 15+ from November 2025; Android 16
-  continues it. **[vendor/needs verification]**
-- NDK r27 added `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES`; NDK r28 is expected to
-  default arm64 shared libraries to 16 KB alignment. Confirm with the pinned
-  NDK release notes. **[device]**
-- All packaged `.so` files (engine, `libc++_shared.so` if dynamic, SDL, Mesa)
-  must be 16 KB-aligned; check `llvm-readelf -lW` `LOAD` alignment ≥ 0x4000.
-- Most engine page-size uses are `sysconf(_SC_PAGESIZE)`-based and portable;
-  allocator (smmalloc/mimalloc) and any `mmap` alignment assumptions need review.
+- **[docs]** Android 15+ supports 16 KB page devices; Google Play requires
+  16 KB support for apps targeting Android 15 (API 35)+ from **2027-02-01**.
+- **[docs]** NDK r28+ compiles 16 KB-aligned by default. NDK r27 and lower need
+  `-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384` (and
+  `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES` for the `PAGE_SIZE` macro behavior).
+- **[docs]** `PAGE_SIZE` is undefined on 64-bit ABIs by default on NDK r28+.
+  Use `sysconf(_SC_PAGESIZE)`/`getpagesize()`; review custom allocators
+  (`smmalloc`, `mimalloc`) for 4 KB assumptions and pool alignment.
+- Verify packaged `.so` files with `llvm-readelf -lW` (`LOAD`/`GNU_RELRO`
+  alignment ≥ 0x4000) and APK zip alignment with `zipalign -c -P 16 -v 4`.
+- The Poco's actual page size is a **[device]** check
+  (`adb shell getconf PAGE_SIZE`).
 
 ---
 
@@ -192,8 +195,10 @@ master (`git ls-tree` comparison).
    (succeeds via Android EGL/GLES in CMake 4.4).
 4. **Hard removals for Android:** X11/Xcursor (GUI), GLX sources, libunwind +
    lzma.
-5. **Graphics is decisive:** bundle Mesa Zink for Android (see
-   `ANDROID_GRAPHICS_BACKEND_EVALUATION.md`) or accept a GLES rewrite.
+5. **Graphics is decisive:** the stock Mali Vulkan driver lacks three features
+   below Zink's documented GL 2.1 minimum, so Zink is a patched-driver research
+   track; the viable direction is a GLES 3.2 compatibility layer
+   (see `ANDROID_GRAPHICS_BACKEND_EVALUATION.md`). gl4es is a reference only.
 6. **Licensing:** the project is GPL-2.0-or-later. LGPL dependencies (DevIL,
    OpenAL, libunwind if bundled) require dynamic linking or other LGPL
    compliance. BAR game content must not be redistributed in the APK.

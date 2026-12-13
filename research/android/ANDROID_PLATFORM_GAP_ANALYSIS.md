@@ -215,18 +215,18 @@ Android specifics:
 
 ## 9. NDK r28+ and 16 KB page compatibility
 
-- Android 15+ supports devices with **16 KB memory pages**; Google Play requires
-  16 KB compatibility for apps targeting Android 15+ from November 2025. Android
-  16 continues this. **[vendor/needs verification against the pinned NDK]**
-- NDK r27 introduced `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES` (ndk-build) /
-  `-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` (CMake toolchain). NDK r28 is
-  expected to default arm64 shared libraries to 16 KB alignment; confirm against
-  the exact NDK release notes before pinning. **[device]**
-- Requirement: all packaged `.so` files (engine + `libc++_shared.so` if dynamic)
-  must be 16 KB-aligned (`-Wl,-z,max-page-size=16384` or the NDK default).
-  Verify with `llvm-readelf -lW` (`LOAD` alignment ≥ 0x4000).
-- Engine code that assumes 4 KB pages (rare) must be checked; most uses are
-  `sysconf(_SC_PAGESIZE)`-based and already portable.
+- **[docs]** Android 15+ supports devices with **16 KB memory pages**. Google
+  Play requires 16 KB support for apps targeting Android 15 (API 35)+ from
+  **2027-02-01**.
+- **[docs]** NDK r28 and higher compile 16 KB-aligned by default. NDK r27 and
+  lower need `-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384` (and
+  `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES` for the `PAGE_SIZE` macro behavior).
+- **[docs]** `PAGE_SIZE` is undefined on 64-bit ABIs by default on NDK r28+;
+  code must use `sysconf(_SC_PAGESIZE)`/`getpagesize()`. Review `smmalloc`,
+  `mimalloc` and any `mmap` alignment assumptions for 4 KB hard-coding.
+- Verify with `llvm-readelf -lW` (`LOAD`/`GNU_RELRO` alignment ≥ 0x4000) and
+  `zipalign -c -P 16 -v 4`; the device's actual page size is a **[device]**
+  check.
 
 ---
 

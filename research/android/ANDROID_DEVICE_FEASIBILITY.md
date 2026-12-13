@@ -39,20 +39,28 @@ device (`/proc/cpuinfo`, a Vulkan probe). **[device]**
 ## 2. Verified facts vs corrected findings
 
 **Verified facts**
+- **[device]** Device `2412DPC0AG`, API 37, reports `ro.opengles.version=196610`
+  (OpenGL ES 3.2). An SDL/EGL probe by Codex created a GLES 3.2 context
+  (`ARM` / `Mali-G720 MC7`) and survived pause/resume.
+- **[device]** `cmd gpu vkjson` reports a high Vulkan version and
+  `geometryShader=1`, `tessellationShader=1`, `logicOp=1`, `independentBlend=1`,
+  but `fillModeNonSolid=0`, `alphaToOne=0`, `shaderClipDistance=0`.
+- **[docs]** Mesa requires those three features even for Zink's OpenGL 2.1
+  minimum.
+- **[docs]** NDK r28+ compiles 16 KB-aligned by default; Google Play requires
+  16 KB support for apps targeting API 35+ from 2027-02-01.
 - The GPU has no desktop OpenGL; BAR requires desktop GL compatibility
   (`ANDROID_GRAPHICS_BACKEND_EVALUATION.md` §1). **[verified]**
-- BAR's hard GL floor is 3.2 + FBO + six legacy ARB extensions in compat mode;
-  GL4 is optional. **[source]**
-- The engine's Linux topology reader works on Android sysfs in principle.
-  **[source]** + **[device]** for the restricted files.
+- BAR's enforced minimum is the configured context version (default 3.0) +
+  GLSL 2.0, with a practical 3.2 floor; GL4 is optional. **[source]**
 
 **Corrected findings**
-- "Mali supports Vulkan 1.3, so Zink will work" is **not** a valid inference.
-  Vulkan version support does not prove the specific features Zink needs
-  (geometry shader, transform feedback, robustness2, maintenance extensions) or
-  correct behavior under Zink's usage. This must be probed. **[corrected]**
-- Zink remains the primary *experimental* route, not a proven solution. 
-  **[corrected]**
+- "Mali supports Vulkan 1.3, so Zink will work" is **not** a valid inference,
+  and on this device Zink is now **measured blocked**: three features below its
+  documented baseline are absent. A GLES 3.2 compatibility layer is the viable
+  direction. **[corrected]**
+- Zink remains a *research track* (e.g. a patched Mesa that emulates the missing
+  features), not the plan of record. **[corrected]**
 
 ---
 
@@ -152,11 +160,17 @@ device (`/proc/cpuinfo`, a Vulkan probe). **[device]**
 
 ## 11. 16 KB page size
 
-- Android 15+ devices may use 16 KB pages; Play requires compatibility for apps
-  targeting Android 15+. Android 16 continues. **[vendor/needs verification]**
-- NDK r27 added flexible page-size support; NDK r28 is expected to default
-  arm64 shared libraries to 16 KB alignment. Verify with the pinned NDK and
-  `llvm-readelf -lW` (`LOAD` alignment ≥ 0x4000). **[device]**
+- **[docs]** Android 15+ devices may use 16 KB pages; Google Play requires
+  16 KB support for apps targeting Android 15 (API 35)+ from **2027-02-01**.
+- **[docs]** NDK r28 and higher compile 16 KB-aligned by default. NDK r27 and
+  lower need `-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384` plus
+  `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES`.
+- **[docs]** `PAGE_SIZE` is undefined on 64-bit ABIs by default on NDK r28+;
+  code must use `sysconf(_SC_PAGESIZE)`/`getpagesize()`. Custom allocators
+  (`smmalloc`, `mimalloc`) should scale release thresholds by the runtime page
+  size and align pools to it.
+- Verify with `llvm-readelf -lW` (`LOAD`/`GNU_RELRO` alignment ≥ 0x4000) and
+  `zipalign -c -P 16 -v 4`. **[device]** for the Poco's actual page size.
 
 ---
 
@@ -177,9 +191,10 @@ Every step records measured values; no step is marked passed from a build log.
 
 ## 13. Device-dependent uncertainties
 
-- Vulkan extension set exposed by the Mali driver on Android 16. **[device]**
-- Whether Zink exposes a 4.x compatibility context on Mali. **[device]**
+- Whether a GLES 3.2 compatibility layer can faithfully reproduce every BAR rendering feature (clip planes, line width, logic op). **[device]**
+- Real performance of that layer on Mali-G720. **[device]**
+- Whether a patched Zink that emulates the missing Vulkan features is viable. **[device]**
 - Sustained thermal and battery behavior. **[device]**
 - Real memory ceiling for a large BAR match (8 GB vs 12 GB). **[device]**
-- 16 KB page-size support and APK toolchain setting. **[device]**
+- The Poco's actual page size (16 KB vs 4 KB). **[device]**
 - Actual frame rates and simulation speed. **[device]**
