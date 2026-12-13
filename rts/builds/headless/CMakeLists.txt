@@ -42,7 +42,7 @@ target_link_libraries(GameHeadless PRIVATE headlessStubs)
 add_executable(engine-headless ${engineSources} ${ENGINE_ICON})
 target_link_libraries(engine-headless no-sound ${engineHeadlessLibraries} GameHeadless no-sound)
 if(ANDROID AND ANDROID_HEADLESS_EXTRA_LIBRARIES)
-	target_link_libraries(engine-headless PRIVATE ${ANDROID_HEADLESS_EXTRA_LIBRARIES})
+	target_link_libraries(engine-headless ${ANDROID_HEADLESS_EXTRA_LIBRARIES})
 endif()
 
 # Export symbols for plugin access (replaces CMP0065 OLD behavior)

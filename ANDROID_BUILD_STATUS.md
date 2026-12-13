@@ -59,3 +59,6 @@ CI run `49069928709` found the explicit PNG, TIFF, GIF, and JPEG paths, but DevI
 
 
 CI run 49070565229 compiled through the final link and reported unresolved Brotli/BZip2 symbols from FreeType, LZMA symbols from TIFF, and Android platform helper functions omitted by source selection. The current patch adds Android MessageBox and SDL-compatible WindowManagerHelper definitions, and appends the vcpkg Brotli decoder/common, BZip2, and LZMA archives to engine-headless. This combined source/link correction is not yet built; no binary is verified.
+
+
+CI run 49072892141 stopped at CMake configure because the headless target used CMake's plain target_link_libraries signature before the Android-specific dependency append used the keyword signature. The combined platform/static-library changes did not reach compilation. The append now uses the established plain signature; next CI run will validate configuration and then compile/link.

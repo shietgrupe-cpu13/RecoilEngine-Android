@@ -45,3 +45,6 @@ Run `49066725557` confirmed the vcpkg search path fix: curl and OpenSSL resolved
 If it fails, inspect only relevant compiler/linker diagnostics, ask Savant to review the focused correction, and issue one corrective retry. If it succeeds, verify artifact source revision and SHA-256, ELF64/AArch64 interpreter and dynamic dependencies, then attempt an Android-compatible startup smoke test if a runner/device is available. Do not proceed to graphics integration until the headless artifact is verified.
 
 No linked engine, Android binary, runtime smoke test, graphics context, APK, or device validation is currently verified.
+
+
+Run 49072892141 stopped in CMake configure on mixed target_link_libraries signatures for engine-headless. The extra Android static archives now use the existing plain signature. Retry once and continue through compilation, final link, ELF checks, and source-revision verification.
