@@ -2,6 +2,15 @@
 
 ## Immediate milestone: map Recoil rendering onto the verified device path
 
+First run the updated probe APK from Actions run `49079333558` (source commit
+`1a19d8c6792930f6e1bc802a4c262dd81c855cac`, SHA-256
+`c4513a17ac0786b0cc56879f5476656eff43e25f6a8702f24462b2f164f8ebc9`) on the
+Poco and capture `SDL_PROBE ENGINE_SHADER_FEATURES` and
+`SDL_PROBE MULTI_DRAW_INDIRECT_EXTENSION`. The earlier Actions run
+`49079129990` failed at link due to an accidental libc++ dependency; the single
+corrective retry passed. The device disconnected before this APK could be
+installed, so results are pending.
+
 The standalone SDL2 Android Activity/EGL probe now builds through Actions and
 runs on the Poco X7 Pro. The device created GLES 3.2, rendered frames, and
 retained a make-current context after background/foreground. This does not

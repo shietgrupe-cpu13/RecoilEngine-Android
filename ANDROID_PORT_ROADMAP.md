@@ -77,3 +77,17 @@ Lua compatibility-profile behavior. Before a graphical engine APK, classify
 this API surface against GLES 3.2/extensions and prove a representative engine
 frame. The stock Mali Vulkan/Zink route remains blocked by missing Vulkan
 features in Zink's minimum GL profile.
+
+## Update — GLES capability probe build
+
+Actions run `49079333558` built an updated arm64-v8a SDL probe at source
+`1a19d8c6792930f6e1bc802a4c262dd81c855cac`. It contains desktop GLSL 4.30 and
+GLES 3.20 compile/link diagnostics and checks the advertised multi-draw-indirect
+extension. APK source revision and SHA-256 were verified. The Poco disconnected
+before installation, so the device shader results remain pending. Next, run
+that exact artifact on the device, then continue the GLES API compatibility
+inventory; this probe still does not implement Recoil rendering.
+
+The installed BAR files at `D:\Games\BAR\Beyond-All-Reason\data` are local
+validation input only. GitHub-hosted runners cannot read that drive. The
+headless CI compile and startup smoke test do not require game content.

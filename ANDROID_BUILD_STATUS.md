@@ -116,3 +116,23 @@ include 45 `glBegin`, 173 `glMatrixMode`, 41 `glPushAttrib`, 39
 not a full call graph, but proves that an SDL GLES context cannot directly run
 the current renderer. A feature-by-feature GLES compatibility plan or a viable
 Zink alternative is still required. No engine rendering has been tested.
+
+## GLES shader probe update — 2026-12-13
+
+Commit `4747e62e8db9010ce6279f646811638a6d473301` added desktop GLSL 4.30 and
+GLES 3.20 compile/link diagnostics plus a multi-draw-indirect extension check.
+Actions run `49079129990` compiled but failed to link because the NDK make
+project does not link libc++ and the probe had introduced `std::string`.
+Corrective commit `1a19d8c6792930f6e1bc802a4c262dd81c855cac` replaced dynamic
+strings with fixed-size log buffers. The one corrective retry, run
+`49079333558`, succeeded. Its APK artifact source revision matches the commit;
+the APK SHA-256 is
+`c4513a17ac0786b0cc56879f5476656eff43e25f6a8702f24462b2f164f8ebc9`.
+
+This is a diagnostic APK, not an engine renderer build. The Poco disconnected
+before the updated artifact could be installed, so shader capability results
+remain pending. Hosted Actions runners cannot read local
+`D:\Games\BAR\Beyond-All-Reason\data`; compilation and the prior headless
+startup smoke test do not require game content. Keep content validation on a
+local device or use a private self-hosted runner if CI content-loading tests
+become necessary.

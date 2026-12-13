@@ -115,3 +115,29 @@ fixed-function matrices, texture targets, GLSL versions, and Lua-visible GL
 behavior against GLES core/extensions. A compatibility path may require
 emulation or replacing call sites; no renderer implementation has been chosen
 or tested yet.
+
+## Engine shader capability probe — CI build
+
+Added diagnostic GLSL tests to the SDL/EGL probe, based on Recoil's
+`CheckShaderGL4` shader shape: desktop GLSL 4.30 is a negative control, while
+GLSL ES 3.20 tests explicit integer vertex attributes, an SSBO matrix array,
+and inter-stage interface blocks. The probe also reports whether
+`GL_EXT_multi_draw_indirect` or `GL_ARB_multi_draw_indirect` is advertised.
+The extension check only inspects the extension list; it does not invoke the
+draw entry point.
+
+Actions run `49079129990` at `4747e62e8db9010ce6279f646811638a6d473301`
+compiled the C++ source but failed linking because the SDL NDK make project
+does not link libc++, and diagnostic strings introduced a `std::string`
+dependency. The single corrective commit `1a19d8c6792930f6e1bc802a4c262dd81c855cac`
+uses fixed-size GL info-log buffers. Run `49079333558` succeeded and uploaded
+the arm64-v8a probe APK. Its `source-revision.txt` matches the commit, its SDL
+revision is `fa24d868ac2f8fd558e4e914c9863411245db8fd`, and APK SHA-256
+`c4513a17ac0786b0cc56879f5476656eff43e25f6a8702f24462b2f164f8ebc9` matches
+the manifest.
+
+The updated APK has not yet been run on the Poco: the device disconnected
+before installation (`adb devices` returned no devices). Therefore there are
+no measured GLES shader or multi-draw-indirect results yet. Reconnect the
+device, install this exact artifact, and record its `SDL_PROBE` diagnostics
+before making a renderer feature decision.
