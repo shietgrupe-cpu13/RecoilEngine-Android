@@ -82,11 +82,14 @@ jobs:
           ft_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libfreetype.a -print -quit)"
           curl_header="$(find "$prefix/include" -type f -path '*/curl/curl.h' -print -quit)"
           curl_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libcurl.a -print -quit)"
+          ssl_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libssl.a -print -quit)"
+          crypto_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libcrypto.a -print -quit)"
           test -n "$il_header" && test -n "$il_lib" && test -n "$ilu_lib"
           test -n "$sdl_header" && test -n "$sdl_lib"
           test -f "$prefix/include/SDL2/SDL_rect.h"
           test -n "$ft_header" && test -n "$ft_lib"
           test -n "$curl_header" && test -n "$curl_lib"
+          test -n "$ssl_lib" && test -n "$crypto_lib"
           {
             echo "IL_INCLUDE_DIR=$(dirname "$il_header")"
             echo "IL_LIBRARIES=$il_lib"
@@ -104,6 +107,7 @@ jobs:
             echo "CURL_LIBRARY=$curl_lib"
             echo "CURL_LIBRARY_RELEASE=$curl_lib"
             echo "CURL_LIBRARY_DEBUG=$curl_lib"
+            echo "ANDROID_VCPKG_LIB_DIR=$prefix/lib"
             echo "PKG_CONFIG_LIBDIR=$prefix/lib/pkgconfig:$prefix/share/pkgconfig"
           } >> "$GITHUB_ENV"
 
@@ -124,6 +128,7 @@ jobs:
             -DFREETYPE_LIBRARY_RELEASE="$FREETYPE_LIBRARY_RELEASE" -DFREETYPE_LIBRARY_DEBUG="$FREETYPE_LIBRARY_DEBUG" \
             -DCURL_INCLUDE_DIR="$CURL_INCLUDE_DIR" -DCURL_LIBRARY="$CURL_LIBRARY" \
             -DCURL_LIBRARY_RELEASE="$CURL_LIBRARY_RELEASE" -DCURL_LIBRARY_DEBUG="$CURL_LIBRARY_DEBUG" \
+            -DCMAKE_EXE_LINKER_FLAGS="-L$ANDROID_VCPKG_LIB_DIR" \
             -DBUILD_TESTING=OFF -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache 2>&1 | tee configure.log
 

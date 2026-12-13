@@ -38,9 +38,9 @@ CI run `49004425508` validated the two SDL include roots and compiled for about 
 
 ## Current state — 2026-12-13
 
-Current source revision: `4ffbe95d0385448c1af8242a7a5586326d038f95` on `android/arm64`, based on official upstream `c0406e7479274274e93872d798e12c84a6dc339c`. Apple Silicon checkout `E:\BAR` remains untouched at `main` / `a49a8ecc52`.
+Current source revision before the link-path change: `f82eb5916ecaa8d2d4960b400ad2c09171b2b2b2` on `android/arm64`, based on official upstream `c0406e7479274274e93872d798e12c84a6dc339c`. Apple Silicon checkout `E:\BAR` remains untouched at `main` / `a49a8ecc52`.
 
-Follow the single GitHub Actions run `49063291866` to terminal status. It validates commit `f82eb5916ecaa8d2d4960b400ad2c09171b2b2b2`, which replaces Android's unavailable `getcontext()` call with the `ucontext_t` delivered by the SIGUSR1 `SA_SIGINFO` handler. Preceding run `49061575074` passed the X11, `wordexp`, and logger fixes, then failed at `getcontext()` in Linux `ThreadSupport.cpp`. Savant confirmed the signal-provided context is the interrupted thread's state and Linux behavior remains unchanged. Workflow uses NDK r28.2, Android API 26, arm64-v8a, Ninja, `NO_SOUND=ON`, Android vcpkg dependencies, and ccache.
+Run `49063291866` compiled through the final link step, then failed on missing `-lcurl`, `-lssl`, and `-lcrypto`. The workflow now asserts the Android-prefix OpenSSL archives exist and adds that prefix's `lib` directory to executable linker flags, addressing the common search-path cause. Commit and push this consolidated fix, dispatch one Actions run, and inspect its terminal result. If it links, verify ELF architecture, interpreter, dependencies, checksum and source revision before any success claim.
 
 If it fails, inspect only relevant compiler/linker diagnostics, ask Savant to review the focused correction, and issue one corrective retry. If it succeeds, verify artifact source revision and SHA-256, ELF64/AArch64 interpreter and dynamic dependencies, then attempt an Android-compatible startup smoke test if a runner/device is available. Do not proceed to graphics integration until the headless artifact is verified.
 
