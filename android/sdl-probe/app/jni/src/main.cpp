@@ -2,9 +2,7 @@
 
 #include <SDL.h>
 
-#include <algorithm>
 #include <cstring>
-#include <string>
 
 #include <GLES3/gl3.h>
 
@@ -46,11 +44,9 @@ GLuint CompileShader(GLenum type, const char* source, const char* label)
 		return shader;
 	}
 
-	GLint logLength = 0;
-	glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLength);
-	std::string infoLog(std::max(logLength, 1), '\0');
-	glGetShaderInfoLog(shader, logLength, nullptr, infoLog.data());
-	SDL_Log("SDL_PROBE SHADER_COMPILE=%s failed: %s", label, infoLog.c_str());
+	char infoLog[2048] = {};
+	glGetShaderInfoLog(shader, static_cast<GLsizei>(sizeof(infoLog)), nullptr, infoLog);
+	SDL_Log("SDL_PROBE SHADER_COMPILE=%s failed: %s", label, infoLog);
 	glDeleteShader(shader);
 	return 0;
 }
@@ -83,11 +79,9 @@ bool LinkShaderProbe(const char* vertexSource, const char* fragmentSource, const
 	if (linked == GL_TRUE) {
 		SDL_Log("SDL_PROBE SHADER_LINK=%s success", label);
 	} else {
-		GLint logLength = 0;
-		glGetProgramiv(program, GL_INFO_LOG_LENGTH, &logLength);
-		std::string infoLog(std::max(logLength, 1), '\0');
-		glGetProgramInfoLog(program, logLength, nullptr, infoLog.data());
-		SDL_Log("SDL_PROBE SHADER_LINK=%s failed: %s", label, infoLog.c_str());
+		char infoLog[2048] = {};
+		glGetProgramInfoLog(program, static_cast<GLsizei>(sizeof(infoLog)), nullptr, infoLog);
+		SDL_Log("SDL_PROBE SHADER_LINK=%s failed: %s", label, infoLog);
 	}
 
 	glDeleteProgram(program);
