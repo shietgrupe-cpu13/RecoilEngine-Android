@@ -585,7 +585,7 @@ void HardwareCursorWindows::Bind()
 #else
 
 
-#ifndef __APPLE__
+#if !defined(__APPLE__) && !defined(__ANDROID__)
 void HardwareCursorX11::Init(CMouseCursor::HotSpot hs)
 {
 	RECOIL_DETAILED_TRACY_ZONE;
