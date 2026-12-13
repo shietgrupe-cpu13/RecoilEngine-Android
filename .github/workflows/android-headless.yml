@@ -92,6 +92,10 @@ jobs:
           jpeg_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libjpeg.a -print -quit)"
           gif_header="$(find "$prefix/include" -type f -name gif_lib.h -print -quit)"
           gif_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name 'libgif*.a' -print -quit)"
+          brotli_decoder_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libbrotlidec.a -print -quit)"
+          brotli_common_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libbrotlicommon.a -print -quit)"
+          bzip2_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name libbz2.a -print -quit)"
+          lzma_lib="$(find "$prefix/lib" -maxdepth 1 -type f -name liblzma.a -print -quit)"
           test -n "$il_header" && test -n "$il_lib" && test -n "$ilu_lib"
           test -n "$sdl_header" && test -n "$sdl_lib"
           test -f "$prefix/include/SDL2/SDL_rect.h"
@@ -102,6 +106,8 @@ jobs:
           test -n "$tiff_header" && test -n "$tiff_lib"
           test -n "$jpeg_header" && test -n "$jpeg_lib"
           test -n "$gif_header" && test -n "$gif_lib"
+          test -n "$brotli_decoder_lib" && test -n "$brotli_common_lib"
+          test -n "$bzip2_lib" && test -n "$lzma_lib"
           {
             echo "IL_INCLUDE_DIR=$(dirname "$il_header")"
             echo "IL_LIBRARIES=$il_lib"
@@ -130,6 +136,7 @@ jobs:
             echo "JPEG_LIBRARY=$jpeg_lib"
             echo "GIF_INCLUDE_DIR=$(dirname "$gif_header")"
             echo "GIF_LIBRARY=$gif_lib"
+            echo "ANDROID_HEADLESS_EXTRA_LIBRARIES=$brotli_decoder_lib;$brotli_common_lib;$bzip2_lib;$lzma_lib"
             echo "PKG_CONFIG_LIBDIR=$prefix/lib/pkgconfig:$prefix/share/pkgconfig"
           } >> "$GITHUB_ENV"
 
@@ -141,6 +148,7 @@ jobs:
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 \
             -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
             -DCMAKE_BUILD_TYPE=Release -DNO_SOUND=ON \
+            -DANDROID_HEADLESS_EXTRA_LIBRARIES="$ANDROID_HEADLESS_EXTRA_LIBRARIES" \
             -DPREFER_STATIC_LIBS=ON -DPKG_CONFIG_ARGN=--static \
             -DBUILD_spring-legacy=OFF -DBUILD_spring-dedicated=OFF -DBUILD_spring-headless=ON \
             -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/vcpkg/installed/arm64-android" \

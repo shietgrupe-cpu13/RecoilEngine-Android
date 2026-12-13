@@ -40,3 +40,11 @@ Crash-handler logger finding (run `49059931619`): Android's stub called `LOG_L` 
 Thread-suspend context finding (run `49061575074`): Android selected Linux `ThreadSupport.cpp`, where the SIGUSR1 `SA_SIGINFO` handler called `getcontext()`, unavailable in Bionic. Commit `f82eb5916ecaa8d2d4960b400ad2c09171b2b2b2` copies the interrupted `ucontext_t` from the handler's `pCtx` argument into `ThreadControls` on Android; non-Android Linux retains its existing `getcontext()` path. Savant confirmed the kernel context represents the interrupted thread and remains valid while it is suspended in the handler. Run `49063291866` validates compilation; suspended stacktrace behavior on Android is not runtime-tested.
 
 The zero-context patch diff in CI run `48995716804` landed at file ends and did not modify the intended class declarations/namespace. The replacement is a SHA-guarded Python script with exact-count anchors. Local source inspection verified both declarations are inside their classes and both definitions follow the complete DataExpression include inside namespace Rml. Nested submodule sources were restored to the pinned clean state after inspection; no local compile occurred.
+
+
+## Update — 2026-12-13 static linking and Android headless stubs
+
+Run 49070565229 compiled the engine and reached the final link. Linker diagnostics traced unresolved Brotli and BZip2 symbols to the vcpkg FreeType archive, LZMA symbols to TIFF, plus missing Platform::MsgBox and WindowManagerHelper definitions because the Android source branch selected neither Linux desktop helpers nor Android equivalents. The current patch adds minimal Android implementations for message logging and window-manager helpers, and passes the static Brotli, BZip2, and LZMA archives to the headless executable after its existing libraries. These adaptations are source changes only; run 49070565229 did not produce a verified artifact.
+
+
+Follow-up to run 49070565229: Android's selected platform source set omitted MessageBox and window manager helper definitions referenced by the headless-linked renderer. Android-specific logger-backed message reporting and window helper definitions are now selected. Static FreeType and TIFF also require Brotli, BZip2, and LZMA archives, which the workflow now appends to the final executable link. CI validation is pending.

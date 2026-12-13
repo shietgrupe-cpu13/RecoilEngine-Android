@@ -222,6 +222,8 @@ elseif (ANDROID)
 	make_global_var(sources_engine_System
 		${sources_engine_System}
 		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Android/CrashHandler.cpp"
+		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Android/MessageBox.cpp"
+		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Android/WindowManagerHelper.cpp"
 		"${CMAKE_CURRENT_SOURCE_DIR}/Platform/Linux/Hardware.cpp"
 		${sources_engine_System_Threading}
 	)
