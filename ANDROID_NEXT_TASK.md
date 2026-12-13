@@ -9,6 +9,11 @@ only in CI. This patch has not compiled yet. Run the single Actions workflow
 for the current source commit, inspect any failed stage's relevant diagnostics,
 and allow at most one corrective retry.
 
+Initial run `49077732750` stopped in Gradle setup because the pinned SDL checkout
+contains an unused wrapper JAR that the Gradle action rejects. The workflow
+now removes that template JAR before setup; the next push is the one corrective
+build attempt.
+
 After Actions uploads the APK, install it on the connected Poco X7 Pro and
 capture:
 

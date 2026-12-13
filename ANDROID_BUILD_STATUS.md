@@ -91,3 +91,12 @@ with NDK r28 and SDL 2.30.11 pinned to commit
 libraries and records source checksums. The patch is not compiled yet, and no
 APK or on-device EGL result is verified. The next gate is one Actions build,
 then install and lifecycle/context verification on the Poco.
+## SDL probe CI attempt — 2026-12-13
+
+Actions run `49077732750` failed before staging or compilation: Gradle setup
+rejected the unused `gradle-wrapper.jar` included in the pinned SDL template
+checkout. The failing log identified only
+`.ci-sdl/android-project/gradle/wrapper/gradle-wrapper.jar`; NDK/SDK setup and
+SDL checkout passed, and no APK was produced. The workflow now removes that
+unused template wrapper before Gradle setup. One corrective run is pending; no
+probe binary or device result is verified.

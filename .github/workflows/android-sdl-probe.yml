@@ -41,6 +41,9 @@ jobs:
           path: .ci-sdl
           fetch-depth: 1
 
+      - name: Remove unused SDL Gradle wrapper
+        run: rm .ci-sdl/android-project/gradle/wrapper/gradle-wrapper.jar
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.1.1'
