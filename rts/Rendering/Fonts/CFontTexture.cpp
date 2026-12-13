@@ -100,8 +100,12 @@ static spring::unordered_map<SizedFontKey, TimestampedFont> pinnedRecentFonts;
 class FtLibraryHandler {
 public:
 	FtLibraryHandler()
+		#ifdef USE_FONTCONFIG
 		: config(nullptr)
 		, lib(nullptr)
+		#else
+		: lib(nullptr)
+		#endif
 		#ifdef USE_FONTCONFIG
 		, gameFontSet(nullptr)
 		, basePattern(nullptr)
@@ -262,9 +266,11 @@ public:
 	}
 
 	void InitFailed() {
+		#ifdef USE_FONTCONFIG
 		FcConfigDestroy(config);
 		//FcFini();
 		config = nullptr;
+		#endif
 	}
 	static bool InitSingletonFontconfig(bool console) { return singleton->InitFontconfig(console); }
 
@@ -285,6 +291,7 @@ public:
 
 		return singleton->lib;
 	};
+	#ifdef USE_FONTCONFIG
 	static FcConfig* GetFCConfig() {
 		if (singleton == nullptr)
 			singleton = std::make_unique<FtLibraryHandler>();
@@ -294,7 +301,6 @@ public:
 	static inline bool CanUseFontConfig() {
 		return GetFCConfig() != nullptr;
 	}
-	#ifdef USE_FONTCONFIG
 	static FcFontSet *GetGameFontSet() {
 		return singleton->gameFontSet;
 	}
@@ -318,9 +324,13 @@ public:
 	static bool GetSearchApplySubstitutions() {
 		return singleton->searchApplySubstitutions;
 	}
+	#else
+	static inline bool CanUseFontConfig() { return false; }
 	#endif
 private:
+	#ifdef USE_FONTCONFIG
 	FcConfig* config;
+	#endif
 	FT_Library lib;
 	#ifdef USE_FONTCONFIG
 	FcFontSet *gameFontSet;

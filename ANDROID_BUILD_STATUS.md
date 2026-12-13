@@ -142,3 +142,7 @@ remain pending. Hosted Actions runners cannot read local
 startup smoke test do not require game content. Keep content validation on a
 local device or use a private self-hosted runner if CI content-loading tests
 become necessary.
+
+## Android graphical target compile — 2026-12-13
+
+Actions run `49082827884` at source `f978cf6cd4a14af4ed8b4d653e4154620a85e885` passed NDK r28 setup, Android dependency installation, and CMake configuration. The engine build reached 1,224 of 1,799 Ninja actions before failing in `CFontTexture.cpp`: `FcConfig` was used by the handler's getter and member outside `USE_FONTCONFIG` guards, even though Android intentionally excludes Fontconfig. No artifact verification occurred. The current corrective source change guards those members and provides a false-returning capability stub when Fontconfig is unavailable; desktop Fontconfig code remains guarded as before. `git diff --check` passes. Savant review and one corrective Actions run are pending. This run did not require BAR game files.

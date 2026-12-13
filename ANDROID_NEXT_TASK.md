@@ -48,3 +48,7 @@ to a desktop GL 3.0 compatibility context. These counts are only an initial
 search, but show that a GLES 3.2 context alone is insufficient. Inventory the
 call surface and prototype a small representative renderer path before
 integrating BAR content or declaring an Android graphical engine.
+
+## Immediate build blocker
+
+Run `49082827884` reached 1,224/1,799 compile actions and failed because `CFontTexture.cpp` referenced `FcConfig` outside `USE_FONTCONFIG` when building Android without Fontconfig. A platform-neutral guard/stub patch is staged for review. After that, make one corrective Actions run; inspect its next compiler or linker diagnostics before expanding the APK work. BAR game files are not needed for this engine build.

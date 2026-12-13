@@ -93,3 +93,7 @@ compatibility inventory; this probe still does not implement Recoil rendering.
 The installed BAR files at `D:\Games\BAR\Beyond-All-Reason\data` are local
 validation input only. GitHub-hosted runners cannot read that drive. The
 headless CI compile and startup smoke test do not require game content.
+
+## Build progress — 2026-12-13
+
+The already-verified Android headless binary remains the runtime baseline. The expanded CI job now compiles the Android SDL graphical shared-library target as well. Run `49082827884` passed dependency setup and CMake configuration, then failed at compile action 1,224/1,799 on missing Fontconfig guards in `CFontTexture.cpp`. A targeted fix is under independent review and is queued for one corrective CI run. It does not use BAR data. No Android Recoil graphical artifact or APK has been verified yet.
