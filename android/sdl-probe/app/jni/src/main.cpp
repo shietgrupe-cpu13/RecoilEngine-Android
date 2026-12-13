@@ -113,8 +113,15 @@ int main(int, char**)
 					break;
 				case SDL_APP_DIDENTERFOREGROUND:
 					isBackgrounded = false;
-					contextUsable = SDL_GL_MakeCurrent(window, context) == 0 && glGetString(GL_VERSION) != nullptr;
-					SDL_Log("SDL_PROBE LIFECYCLE=did_foreground context_usable=%d", contextUsable);
+					if (SDL_GL_MakeCurrent(window, context) == 0) {
+						const auto* resumedVersion = glGetString(GL_VERSION);
+						contextUsable = resumedVersion != nullptr;
+						SDL_Log("SDL_PROBE LIFECYCLE=did_foreground context_usable=%d GL_VERSION=%s",
+							contextUsable, resumedVersion != nullptr ? reinterpret_cast<const char*>(resumedVersion) : "<null>");
+					} else {
+						contextUsable = false;
+						SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_PROBE LIFECYCLE=did_foreground MAKE_CURRENT_FAILED=%s", SDL_GetError());
+					}
 					break;
 				case SDL_WINDOWEVENT:
 					if (event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
@@ -123,6 +130,8 @@ int main(int, char**)
 						SDL_Log("SDL_PROBE LIFECYCLE=focus_lost");
 					else if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || event.window.event == SDL_WINDOWEVENT_RESIZED)
 						SDL_Log("SDL_PROBE LIFECYCLE=window_resized size=%dx%d", event.window.data1, event.window.data2);
+					else if (event.window.event == SDL_WINDOWEVENT_EXPOSED)
+						SDL_Log("SDL_PROBE LIFECYCLE=window_exposed");
 					break;
 				default:
 					break;
